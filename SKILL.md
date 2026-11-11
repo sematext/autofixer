@@ -3,7 +3,7 @@ name: autofixer
 description: Finds and fixes bugs in your codebase using production observability data from Sematext Cloud. Use when the user asks to set up Autofixer for a repository, run Autofixer (an "AF run"), continue an interrupted run, or fix a ticket Autofixer filed. Requires a Sematext Cloud account and the hosted Sematext MCP server.
 compatibility: Needs the hosted Sematext MCP server, git, and an agent that can read files and run shell commands. An issue tracker and a code host are optional.
 metadata:
-  version: "1.1.0"
+  version: "1.1.1"
 ---
 
 # Autofixer

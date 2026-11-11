@@ -57,7 +57,7 @@ Before any digging, in this order:
 - Anything else is fair game: a different root cause, a different remedy that sidesteps the reason it was closed (e.g. "we can't stop clients disconnecting" vs "we shouldn't log disconnects as ERROR"), or a fix that shipped but didn't work (the error still recurs after the fix was deployed).
 - The new ticket must state in its own words how it differs from the earlier one, and link it if the tracker supports links.
 
-**Ticketed entries already in the lane**: refresh their status with one tracker query for the lane's keys. When a ticket is Done, count its Match since the fix was deployed: still recurring makes it fair game as above; gone means the fix holds, so say so in the entry. If the fix changed the line (a new level or text), point the Match at the post-fix line, or the entry silently matches nothing.
+**Ticketed entries already in the lane**: refresh their status with one tracker query for the lane's keys. An entry already marked `Done:` by its fix stays so while its ticket is in review; only a reopened ticket changes it. When a ticket is Done, count its Match since the fix was deployed: still recurring makes it fair game as above; gone means the fix holds, so say so in the entry. If the fix changed the line (a new level or text), point the Match at the post-fix line, or the entry silently matches nothing.
 
 
 ## Budget
