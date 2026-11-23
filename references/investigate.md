@@ -14,12 +14,41 @@ You investigate one candidate from a lane survey and return a verdict. The inves
 3. **Check the history**: `git log` on the affected files for recent changes, such as a regression or a half-finished fix.
 4. **Check for a deployment.** Find the signature's first occurrence (`sort: asc`, `limit=1`), then look for deployment events in the hours before it (`references/sematext.md`, Infra and events). If one exists and names a commit or version, read `git log <previous>..<deployed>` on the suspect paths first: a signature that appears right after a deploy most likely comes from that range.
 5. **Check what is deployed**, if `_autofixer/Instructions.md` defines "Deployed version". Production can lag the default branch, so before calling something a regression, or a merged fix "not working", confirm the commit is deployed, as that section describes. Fetch the repository first, since the deployed commit may be newer than your clone; if you can't fetch, compare through the code host's API.
-6. **Stop at about 40 tool calls** and return one verdict.
+6. **Estimate the value** of a confirmed issue (Value, below), from counts rather than guesses.
+7. **Stop at about 40 tool calls** and return one verdict.
+
+
+## Value
+
+Not every bug is worth fixing. Weigh what the fix saves against what it costs, with numbers, before anyone builds it.
+
+Estimate four things:
+
+- **Frequency**: hits per 7 and per 30 days, per region or App, from the Match count. Without a log signature, count the closest proxy (the triggering event, the affected operations) and name it.
+- **Blast radius**: what one hit loses or breaks (requests, rows, runs, users), and its share of that operation's volume.
+- **Consequence**: what a user sees: wrong or lost data, a missed or false alert, a 5xx, a slow page, or nothing.
+- **Cost** of the proposed fix, judged by its most expensive part.
+
+Impact:
+
+- **High**: a security or privacy exposure, wrong or lost data a user created or relies on (a setting, a billing figure, an alert that never fires or fires falsely), or a flow that fails every time it runs, however rarely it runs.
+- **Low**: nothing a user notices: the failure is invisible or retried, or it loses a tiny share (under about 1 in 10,000) of repeated samples that the next sample replaces (a monitoring data point, not a user's record), with nothing downstream missed.
+- **Medium**: everything else.
+
+A Diagnosability fix takes the impact of the failure it would pin down.
+
+Cost:
+
+- **Cheap**: code only, within one service, covered by its existing tests.
+- **Moderate**: a hot path or shared code, several services, a new dependency, code no test harness covers, or a deployment configuration change, even in another repository.
+- **Costly**: a database or schema migration, code in another repository, a manual step in production, or a new write path or data model.
+
+The rule: a confirmed issue with Low impact and a Costly fix is a **known issue**, held back instead of filed. Everything else is filed, rare-but-cheap fixes included. The Policies in `_autofixer/Instructions.md` can override this rule. A known issue also needs a `Revisit if:` naming what would lift it out of Low or Costly, such as the count at which its share passes 1 in 10,000, or a consequence a user would notice. A raw volume that leaves it Low only buys a second investigation with the same outcome. Without a log signature, name the query that counts it.
 
 
 ## Verdicts
 
-- **Confirmed**: `file:line`, the mechanism, the impact (accounts or Apps affected), the proposed fix and how to test it, and the duplicate check result.
+- **Confirmed**: `file:line`, the mechanism, the impact (accounts or Apps affected), the value (the four estimates, the impact tier and the cost class, plus `Revisit if:` for a known issue), the proposed fix and how to test it, and the duplicate check result.
 - **Confirmed, fold into `<KEY>`**: real, but it belongs to an existing open ticket or PR (a sibling case, the same change). Everything a Confirmed verdict holds, plus the comment to post there, with the evidence for each claim (`references/ticket.md`, Comments on existing tickets).
 - **Blocked by data**: what is missing, and the log line or span that would provide it. It becomes a Diagnosability candidate.
 - **Rejected**: why, what was learned, and a `Revisit if:` condition, if applicable.

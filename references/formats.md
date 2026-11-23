@@ -10,7 +10,7 @@ _autofixer/
   Instructions.md     repos, integrations, autonomy, policies, watchlist, style       committed
   Sources.md          Apps AF reads, their roles (Detect, Enrich), filters, quirks    committed
   repo-docs/          Overview.md (services, edges, build and test), one doc per area committed
-  lanes/<lane>.md     scope, Noise, Rejected, Ticketed, Notes                         committed
+  lanes/<lane>.md     scope, Noise, Rejected, Known issues, Ticketed, Notes           committed
   tickets/            Markdown tickets, only when no tracker is configured            committed
   .gitignore          local/
   local/                                                                              personal
@@ -58,10 +58,11 @@ Scope header, at the top of the file:
 - `Logs`: the App (name and id) and the filter that selects this lane's lines
 - `Traces`: service names in the Traces App, or "not instrumented"
 
-Then four sections, in this order:
+Then five sections, in this order:
 
-- **Noise**: not a defect of this repository: infra the code already handles correctly, client behaviour, input the code correctly rejects, or a remedy already closed as Won't Fix.
+- **Noise**: not a defect of this repository: infra the code already handles correctly, client behaviour, input the code correctly rejects, or a remedy already closed as Won't Fix for a reason that holds for good. A ticket closed for its value keeps a Ticketed entry with its revisit condition instead.
 - **Rejected**: dropped as a candidate or after investigation, with a one-line reason and a `Revisit if:` condition (e.g. "recurs on a second day", "more than 100/7d").
+- **Known issues**: real defects a run confirmed but held back instead of filing, because the fix would cost far more than it saves (`references/investigate.md`, Value). The user can still have one filed (`references/ticket.md`, Filing a known issue).
 - **Ticketed**: has a ticket, filed by AF or by anyone else.
 - **Notes**: what an agent working in the lane needs but can't get from grep or `git log`: data quirks, signature breakdowns, constraints across services or repos, test entry points. One line each, naming the file it concerns. Correct or delete a note the moment the code contradicts it. Intentional code behaviour belongs in the area doc's Gotchas, not here. Findings without a usable log Match also go here, dated: a Synthetics monitor failure traced to infra, or an expected condition flooding WARN.
 
@@ -69,7 +70,8 @@ Entry formats:
 
 - Noise: `- <signature> | Match: <fragment> | <reason or evidence> | <YYYY-MM-DD>`
 - Rejected: `- <signature> | Match: <fragment> | <reason or evidence> | <YYYY-MM-DD> | Revisit if: <condition>`
-- Ticketed: `- <KEY> - <signature> | Kind: <kind> | Match: <fragment> | <status> | <YYYY-MM-DD>`. The ticket holds the evidence, so the entry stays short. Once a fix is written, the status is `Done: <what the fix changes>`, never its review state or PR number: nobody edits a committed file again after the merge, so those go stale. The tracker and the run log hold the PR. The key may be a broader ticket whose completion makes the signature stop (say how, e.g. "retired by the cutover"). When a fix has shipped, the status says whether it holds ("fix holds: 0 since <deploy>"), and the Match targets the post-fix line if the fix changed it. A Match taken from the ticket's own evidence because the lines are past retention ends with `(from ticket, untested)`; the first run that meets the signature tests it.
+- Known issues: `- <signature> | Kind: <kind> | Match: <fragment> | Value: <frequency, blast radius, consequence, impact tier> | Cost: <class, and what makes it so> | <YYYY-MM-DD> | Revisit if: <condition>`
+- Ticketed: `- <KEY> - <signature> | Kind: <kind> | Match: <fragment> | <status> | <YYYY-MM-DD>`. The ticket holds the evidence, so the entry stays short. Once a fix is written, the status is `Done: <what the fix changes>`, never its review state or PR number: nobody edits a committed file again after the merge, so those go stale. A ticket closed as not worth fixing has `Won't Fix: <why, with the numbers>`, followed by `; revisit if <condition>` when its value was the reason. The tracker and the run log hold the PR. The key may be a broader ticket whose completion makes the signature stop (say how, e.g. "retired by the cutover"). When a fix has shipped, the status says whether it holds ("fix holds: 0 since <deploy>"), and the Match targets the post-fix line if the fix changed it. A Match taken from the ticket's own evidence because the lines are past retention ends with `(from ticket, untested)`; the first run that meets the signature tests it.
 - Any entry ends with `| See: <lane>` when another lane owns the code. Ranking skips such entries.
 
 A **signature** is a log message with ids, numbers, UUIDs, timestamps and hostnames normalized away. A **Match** is a fragment in the Sematext Logs query syntax that selects exactly that signature. Two special forms: a Match on lines outside the error filter ends with `(INFO)` or `(WARN)`, and a defect found in code with no log line at all has `Match: - (no log signature)`. Neither affects the residual.
@@ -83,7 +85,7 @@ A lane's **residual** is the App's error filter from `Sources.md`, AND the lane'
 
 `- <signature> | Lane: <lane> | Kind: <kind> | Match: <fragment> | <evidence> | <YYYY-MM-DD>`
 
-A candidate waiting on a diagnosability ticket ends with `| Blocked by: <KEY> | Unblocks when: <Match of the line that ticket adds>`. The added lines appear only there: the diagnosability ticket's own Ticketed entry matches the cluster it diagnoses, so new, unrelated failures logged through the added line still reach the residual. Once a candidate has its own ticket, it moves to its lane's Ticketed section.
+A candidate waiting on a diagnosability ticket ends with `| Blocked by: <KEY> | Unblocks when: <Match of the line that ticket adds>`. The added lines appear only there: the diagnosability ticket's own Ticketed entry matches the cluster it diagnoses, so new, unrelated failures logged through the added line still reach the residual. Once a candidate has its own ticket, it moves to its lane's Ticketed section; a candidate held back as a known issue moves to its lane's Known issues section.
 
 
 ## Run logs
@@ -114,9 +116,10 @@ Ranking, ticketing and a resumed run read from here, so a lost context or a usag
 
 Then these sections:
 
-- **Candidates**: `| Candidate | Lane | Kind | Outcome | Review |`, one row per candidate the run looked at (ticketed, fixed, dropped, duplicate), with one sentence of review each.
+- **Candidates**: `| Candidate | Lane | Kind | Outcome | Review |`, one row per candidate the run looked at (ticketed, known issue, fixed, dropped, duplicate), with one sentence of review each.
 - **Watchlist**: every hit on a watchlist entry from `Instructions.md`, whatever its state.
 - **Tickets**: every ticket filed, with its kind and a one-line summary, and every PR opened.
+- **Known issues**: every candidate the run held back, with its numbers, its cost, its `Revisit if:` and the path of its verdict in the run folder, so it can be filed after the run.
 - **Shortlist**: every candidate still open, ranked, with its lane and kind.
 - **Needs engineer review**: what AF can't or shouldn't do itself, each item with enough detail to act on without the rest of the log: issues whose fix lies outside the repositories in `Instructions.md` (infrastructure, deployment config, another team's code), findings that need a decision AF shouldn't make (a security review, a priority), leads below the candidate bar, and actions in other people's work (a comment on their PR, replaying dead-lettered messages).
 - **Shared changes**: the committed files the run changed, new Noise entries first (they hide a signature for good), and a suggested commit message.

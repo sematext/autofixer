@@ -1,14 +1,14 @@
 ---
 name: autofixer
-description: Finds and fixes bugs in your codebase using production observability data from Sematext Cloud. Use when the user asks to set up Autofixer for a repository, run Autofixer (an "AF run"), continue an interrupted run, or fix a ticket Autofixer filed. Requires a Sematext Cloud account and the hosted Sematext MCP server.
+description: Finds and fixes bugs in your codebase using production observability data from Sematext Cloud. Use when the user asks to set up Autofixer for a repository, run Autofixer (an "AF run"), continue an interrupted run, fix a ticket Autofixer filed, or file a known issue it held back. Requires a Sematext Cloud account and the hosted Sematext MCP server.
 compatibility: Needs the hosted Sematext MCP server, git, and an agent that can read files and run shell commands. An issue tracker and a code host are optional.
 metadata:
-  version: "1.1.1"
+  version: "1.2.0"
 ---
 
 # Autofixer
 
-Autofixer (AF) reads production logs, traces and other telemetry from Sematext Cloud, finds defects in this repository's code, files a ticket for each confirmed one, and fixes the issues. It works from the files in this repository's `_autofixer/` directory.
+Autofixer (AF) reads production logs, traces and other telemetry from Sematext Cloud, finds defects in this repository's code, files a ticket for each confirmed one worth fixing, and fixes the issues. It works from the files in this repository's `_autofixer/` directory.
 
 ## Pick a mode
 
@@ -19,6 +19,7 @@ Autofixer (AF) reads production logs, traces and other telemetry from Sematext C
 | run AF, optionally scoped ("only lanes X and Y", "triage only", "survey only") | run | `references/run.md`, `references/formats.md` |
 | continue an interrupted run | run (resume) | `references/run.md`, then the newest run log in `_autofixer/local/runs/` and its run folder |
 | fix a ticket AF filed, e.g. "fix PROJ-123" | fix | `references/fix.md`, `references/formats.md` |
+| file a known issue a run held back, e.g. "file the known issue <signature>" | file | `references/ticket.md` (Filing a known issue), `references/formats.md` |
 
 Each reference names the other files its steps need. Don't read references your mode doesn't need.
 
@@ -26,9 +27,9 @@ Each reference names the other files its steps need. Don't read references your 
 
 `_autofixer/Instructions.md` holds this repository's rules: its repos, tracker and code host, conventions, autonomy, policies, watchlist and style. **Where it conflicts with this skill, `_autofixer/Instructions.md` wins.** Values that differ per developer, written `{user.<key>}`, come from the personal `_autofixer/local/user.md`. `references/formats.md` describes every file in `_autofixer/`.
 
-## Preflight, before every run and fix
+## Preflight, before every run, fix and filing
 
-1. Call the Sematext MCP's `list_apps`. If the tool is missing, a run stops and offers setup (`references/setup.md`, Integrations); a fix continues from the ticket's Implementation notes.
+1. Call the Sematext MCP's `list_apps`. If the tool is missing, a run stops and offers setup (`references/setup.md`, Integrations); a fix continues from the ticket's Implementation notes, and a filing from the verdict.
 2. Check that the tracker and code host named in `_autofixer/Instructions.md` respond. If one doesn't, stop and let the user know. If the user says it's OK and doesn't set one up, use the appropriate fallback from `references/formats.md` and say so in the report.
 3. Read `_autofixer/local/user.md` (`references/formats.md`, Per-user settings). If it is missing, or lacks a key that `Instructions.md` references as `{user.<key>}`, fill in what you can discover (the tracker's current-user call, `@me` for a code host CLI), ask the user for the rest, and write the file.
 4. Every repo listed in `_autofixer/Instructions.md` must be on its default branch, with no local changes outside `_autofixer/`. Fast-forward each to its remote. If one is on another branch or has other changes, stop and ask.

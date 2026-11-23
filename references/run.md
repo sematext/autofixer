@@ -1,6 +1,6 @@
 # Run mode
 
-A run finds candidates in the observability data, investigates them, and files a ticket for each confirmed one. Once preflight (`SKILL.md`) passes, it follows the phases below in order without stopping for input. It covers every lane in scope and ends with the report: by then every confirmed candidate has a ticket with its What, Why and Where, plus Implementation notes for whoever fixes it. There is no cap on candidates, investigations or tickets. Fixes happen later, one ticket per session (`references/fix.md`), so each fix starts from fresh context and its notes spare it a second investigation.
+A run finds candidates in the observability data, investigates them, and files a ticket for each confirmed one. Once preflight (`SKILL.md`) passes, it follows the phases below in order without stopping for input. It covers every lane in scope and ends with the report: by then every confirmed candidate has a ticket with its What, Why and Where, plus Implementation notes for whoever fixes it, or is a known issue whose fix would cost far more than it saves. There is no cap on candidates, investigations or tickets. Fixes happen later, one ticket per session (`references/fix.md`), so each fix starts from fresh context and its notes spare it a second investigation.
 
 Read before starting: `_autofixer/Instructions.md`, `_autofixer/Sources.md`, `references/formats.md`. Each phase names what else to read.
 
@@ -23,7 +23,8 @@ Fix the run's window first: record its end as an absolute timestamp in the run l
 - Run `get_traces_overview` over 24h once on each Traces App in `Sources.md`, and hand each Top Slow Endpoint to the lane that owns its service. A lane with slow endpoints is active even with an empty residual.
 - Run `list_synthetics_failed_runs` over 7 days once on each Synthetics App in `Sources.md` marked Detect, and hand each failing monitor, with its failure windows, to the lane that owns the endpoint it checks (`_autofixer/repo-docs/Overview.md` maps URL prefixes and hosts to services). A lane with failing monitors is active even with an empty residual.
 - Check every Watchlist entry in `Instructions.md`, whatever its state, and record the hits in the run log.
-- For each Rejected entry whose `Revisit if:` is about recurrence or volume, check it with one count. If the condition is met, delete the entry, so its signature is back in the residual.
+- For each Rejected or Known issues entry whose `Revisit if:` is about recurrence or volume, check it with one count. If the condition is met, delete the entry, so its signature is back in the residual and gets weighed again with fresh numbers.
+- For each Ticketed entry whose status is `Won't Fix` with a `revisit if`, the same count. If it is met, list the ticket under Needs engineer review, since it may deserve reopening.
 - Add one Survey line per active lane to the checklist.
 
 
@@ -55,9 +56,9 @@ Every candidate goes to Phase 4, in that order. Add one Investigate line per can
 
 One brief per candidate, in rank order: "Read `references/investigate.md`, then investigate this candidate from `_autofixer/lanes/<lane>.md`: <the survey's candidate entry>." Delegate as in Phase 2, and save each verdict in full to the run folder as soon as it arrives.
 
-Before a Confirmed verdict becomes a ticket, re-verify it against the code yourself: the line exists, and the mechanism explains every logged field. Record each verdict in the run log, Rejected ones also in the lane file, and any notes a verdict proposes in the lane's Notes or the area doc's Gotchas. A Blocked by data verdict becomes a Diagnosability candidate. A "Confirmed, fold into `<KEY>`" verdict becomes a comment in Phase 5, not a ticket.
+Before a Confirmed verdict becomes a ticket, re-verify it against the code yourself: the line exists, and the mechanism explains every logged field. Then check its value (`references/investigate.md`, Value): count anything the verdict estimated instead of counting, and apply the rule. A known issue moves from the shortlist to its lane's Known issues section (`references/formats.md`, Lane files) instead of Phase 5, with a `Revisit if:` of your own if the verdict lacks one. Its verdict stays in the run folder, so it can be filed after the run without a second investigation. Record each verdict in the run log, Rejected ones also in the lane file, and any notes a verdict proposes in the lane's Notes or the area doc's Gotchas. A Blocked by data verdict becomes a Diagnosability candidate. A "Confirmed, fold into `<KEY>`" verdict becomes a comment in Phase 5, not a ticket.
 
-When a verdict splits its candidate in two, or reveals a new one along the way, add the new candidate to the checklist and to `candidates.md` in the run folder. If the verdict already meets the bar for it, re-verify it and ticket it like the others; otherwise give it its own investigation.
+When a verdict splits its candidate in two, or reveals a new one along the way, add the new candidate to the checklist and to `candidates.md` in the run folder. If the verdict already meets the bar for it, re-verify it, check its value and ticket it like the others; otherwise give it its own investigation.
 
 
 ## Phase 5: Ticket
@@ -73,6 +74,7 @@ Then report, in the run log and to the user:
 
 - Watchlist hits, whatever their state. They need a human's eyes even when AF can't fix them.
 - Every ticket filed, with its kind and one line.
+- Known issues, flagged: each candidate held back because its fix would cost far more than it saves, with its numbers, its cost and its `Revisit if:`. The run doesn't stop to ask about them; after it, the user can say "file the known issue <signature>" (`references/ticket.md`, Filing a known issue).
 - The shortlist.
 - The shared files changed, new Noise entries first, with a suggested commit message. Don't commit them unless `Instructions.md` allows it.
 - Usage: the run's work counts and, if your agent can report them, its token counts (`references/formats.md`, Run logs).

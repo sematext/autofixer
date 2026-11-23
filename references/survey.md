@@ -12,7 +12,7 @@ You survey one lane: turn its residual into signatures, classify every one, chec
 1. **Peel** the residual into signatures (`references/sematext.md`, Logs).
 2. **Classify the whole residual** against "What counts as actionable" below. **L1** signatures (seen on 2+ separate days in the last 7 and still happening within the last 48h) rank above **L2** (the rest, including signatures seen on a single day), but both are always classified: rare flows such as team invites or plan changes only ever show up in L2. Judge slow endpoints as the Latency kind. For a failing monitor, read the service's errors and traces inside the `Correlate:` window of its failures; a failure from a single location usually points to the network, not the code.
 3. **Check every candidate for duplicates** (below).
-4. **Record** every signature you classified under Noise, Rejected or Ticketed in the lane file. Candidates without a ticket go in the list you return.
+4. **Record** every signature you classified under Noise, Rejected or Ticketed in the lane file, or under Known issues when another lane already holds it as one (ending `| See: <lane>`). Candidates without a ticket go in the list you return.
 5. **Return up to 10 candidates**, each with: signature, kind, Match, counts and days, a sample line, the query used, the affected Apps and whatever else the Policies ask for, the suspected code area, why it looks fixable, and how confident you are. Any claim about what code does (reads, gates, retries, how sibling services handle it) cites its `file:line`, by the same bar as `references/investigate.md`.
 
 
@@ -47,17 +47,17 @@ Cases the rules above don't settle on their own:
 
 Before any digging, in this order:
 
-1. **Shared Ticketed entries** in every lane file, since a teammate may have ticketed the same failure from another lane.
+1. **Shared Ticketed and Known issues entries** in every lane file, since a teammate may have ticketed or held back the same failure from another lane.
 2. **The tracker**: a text search on the signature and on the affected class or function, with the tool `Instructions.md` names. If an open ticket covers it, record it under Ticketed with that key, also when the ticket is broader than the signature but finishing it makes the signature stop (a cutover, a removal), or when it is an auto-created stub with no analysis. If what you found adds to that ticket (a sibling case, a corrected premise, the cause a stub lacks), return a proposed comment with its evidence (`references/ticket.md`, Comments on existing tickets).
 3. **Open PRs on the code host**, only when no tracker is configured. Then they are the only record of work in progress.
 
 **Closed tickets** (Won't Fix, Done) need judgement rather than an automatic skip. Read them, including the comments, and work out *why* they were closed:
 
-- A closed ticket blocks only the remedy it rejected. If the same remedy was closed for a reason that still holds (deemed unimportant, accepted behaviour), it's Noise.
+- A closed ticket blocks only the remedy it rejected. If the same remedy was closed for a reason that still holds (deemed unimportant, accepted behaviour), it's Noise. If it was closed for its value with a revisit condition, record it under Ticketed as `Won't Fix: <why>; revisit if <condition>` instead, so the census keeps checking it.
 - Anything else is fair game: a different root cause, a different remedy that sidesteps the reason it was closed (e.g. "we can't stop clients disconnecting" vs "we shouldn't log disconnects as ERROR"), or a fix that shipped but didn't work (the error still recurs after the fix was deployed).
 - The new ticket must state in its own words how it differs from the earlier one, and link it if the tracker supports links.
 
-**Ticketed entries already in the lane**: refresh their status with one tracker query for the lane's keys. An entry already marked `Done:` by its fix stays so while its ticket is in review; only a reopened ticket changes it. When a ticket is Done, count its Match since the fix was deployed: still recurring makes it fair game as above; gone means the fix holds, so say so in the entry. If the fix changed the line (a new level or text), point the Match at the post-fix line, or the entry silently matches nothing.
+**Ticketed entries already in the lane**: refresh their status with one tracker query for the lane's keys. An entry already marked `Done:` by its fix stays so while its ticket is in review; only a reopened ticket changes it. A ticket someone closed as Won't Fix gets `Won't Fix: <why>` from its closing comment (`references/formats.md`, Lane files). When a ticket is Done, count its Match since the fix was deployed: still recurring makes it fair game as above; gone means the fix holds, so say so in the entry. If the fix changed the line (a new level or text), point the Match at the post-fix line, or the entry silently matches nothing.
 
 
 ## Budget

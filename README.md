@@ -6,7 +6,7 @@ It works in three steps:
 
 1. **Find** issues on its own, in your logs, traces and other observability data.
 2. **Pinpoint** the root cause in your source code, using clues from that data.
-3. **Fix** them: it files a ticket for each confirmed issue, with everything a fix needs, and fixes a ticket when you ask.
+3. **Fix** them: it files a ticket for each confirmed issue worth fixing, with everything a fix needs, and fixes a ticket when you ask.
 
 AF is plain Markdown in the [Agent Skills](https://agentskills.io) format, so it works with any coding agent that loads skills.
 
@@ -27,8 +27,8 @@ Clone this repository into the directory your agent loads skills from, keeping t
 ## Use
 
 - **"Set up Autofixer"**, once per repository. AF checks its integrations, looks at your Sematext Apps and your code, asks a few questions, and writes `_autofixer/` into the repository. Writing the architecture docs takes a full scan of the code, which uses a lot of tokens, so AF tells you the estimated size and asks before it starts.
-- **"Run Autofixer"** surveys the telemetry, investigates the candidates and files a ticket for each confirmed issue. Narrow it with "only lanes X and Y", "triage only" or "survey only". "Continue the AF run" resumes an interrupted run.
-- **"Fix PROJ-123"** fixes one ticket in a session of its own: a failing test first, a review of the diff, then a PR.
+- **"Run Autofixer"** surveys the telemetry, investigates the candidates and files a ticket for each confirmed issue. A real issue whose fix would cost far more than it saves (such as a rare, invisible failure that needs a migration) becomes a known issue instead: the report flags it, and "file the known issue X" files it anyway. Narrow a run with "only lanes X and Y", "triage only" or "survey only". "Continue the AF run" resumes an interrupted run.
+- **"Fix PROJ-123"** fixes one ticket in a session of its own: a check that it's still worth fixing, a failing test first, a review of the diff, then a PR. If the fix turns out not to be worth it, AF closes the ticket as Won't Fix with its numbers (as far as its autonomy allows), and "fix PROJ-123 anyway" builds it regardless.
 
 
 ## What AF writes into your repository

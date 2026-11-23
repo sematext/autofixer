@@ -45,7 +45,7 @@ Cheap, and done before any question. Save what it finds in `_autofixer/local/set
 Ask only what discovery can't answer, one question at a time, each with a proposed answer:
 
 1. **Scope**: which repositories and which Sematext Apps belong to this product. Propose the Apps whose services match the code.
-2. **Tracker**: project, issue type, parent (an epic, or none), assignee, labels, estimates, and the transition once a PR is open.
+2. **Tracker**: project, issue type, parent (an epic, or none), assignee, labels, estimates, the transition once a PR is open, and the transitions that close a ticket as Won't Fix and reopen it.
 3. **Conventions**: ticket key pattern, title prefix, branch, commit and PR patterns. Propose them from `git log --format=%s -50` and `git branch -r --sort=-committerdate | head -30`.
 4. **Autonomy**: for runs, report only or file tickets; for fixes, branch only, commit, or open a PR. Propose the most the integrations allow.
 5. **Policies and watchlist**: "Is there anything AF must always report, or must never touch?"
@@ -97,8 +97,8 @@ Then tell the user which files to commit (everything under `_autofixer/` except 
 On "refresh Autofixer", or when the layer's skill version is older than this skill's:
 
 - Rerun discovery and compare it with the layer: new services without a lane, lane filters that match nothing, docs pointing at code that moved, edges that no longer exist.
-- Migrate an older layer to the current formats (`references/formats.md`).
-- Propose each change and apply it once the user agrees. Never delete a classification (Noise, Rejected, Ticketed).
+- Migrate an older layer to the current formats (`references/formats.md`), and ask for any Integrations value the template has and the layer lacks.
+- Propose each change and apply it once the user agrees. Never delete a classification (Noise, Rejected, Known issues, Ticketed).
 - In every doc the refresh checked, set `Document updated for skill version` to this skill's version and `Last modified at` to today, even when nothing else in it changed.
 
 

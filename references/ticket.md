@@ -1,6 +1,6 @@
 # Ticket
 
-File one ticket per confirmed candidate, best-ranked first, with no cap per run or per kind. The run report serves as the review, so file each ticket directly.
+File one ticket per confirmed candidate, best-ranked first, with no cap per run or per kind. Known issues aren't filed (`references/investigate.md`, Value). The run report serves as the review, so file each ticket directly.
 
 The tracker, project, issue type, title prefix (default `[AF]`), parent, sprint, assignee and estimate rules come from Integrations in `_autofixer/Instructions.md`. Without a tracker, write a Markdown ticket (below).
 
@@ -11,7 +11,7 @@ It must stand on its own: whoever reads it decides from it alone whether it gets
 
 - **What** is happening: the symptom, which service, the sample log line, counts and the time range, and the query used.
 - **Why and where**: the root cause with `file:line` and the mechanism.
-- **Impact**: what users or the system experience, and how many accounts or Apps are affected.
+- **Impact and value**: what users or the system experience, how many accounts or Apps are affected, and the value from the verdict in one line: frequency, blast radius per hit, impact tier and the fix's cost class (`references/investigate.md`, Value). Fix mode re-checks the fix against this line.
 - **Fix**: what will change, why that resolves it, and how it will be tested.
 
 End with a divider (`---`) and an **Implementation notes** section for the agent that will fix the ticket in a fresh session, written from the investigation's verdict. It must let that agent start coding without an MCP query or a second investigation, so it covers:
@@ -37,7 +37,7 @@ The Policies in `Instructions.md` say whether tracker tickets may carry customer
 
 Move the candidate from the shortlist to its lane's Ticketed section, with the new key (`references/formats.md`, Lane files), and put the key in its row of the run log's Candidates table.
 
-Once every ticket is filed, read them back from the tracker in one query and check both directions: every field `Instructions.md` sets (parent, sprint, assignee, estimate, labels) came through, every confirmed candidate maps to exactly one ticket or comment, and every ticket maps to one candidate. A search right after filing can miss tickets the tracker hasn't indexed yet, so fetch any key it didn't return directly before treating it as missing. Fix what doesn't match before the report.
+Once every ticket is filed, read them back from the tracker in one query and check both directions: every field `Instructions.md` sets (parent, sprint, assignee, estimate, labels) came through, every confirmed candidate maps to exactly one ticket, comment or Known issues entry, and every ticket maps to one candidate. A search right after filing can miss tickets the tracker hasn't indexed yet, so fetch any key it didn't return directly before treating it as missing. Fix what doesn't match before the report.
 
 
 ## Comments on existing tickets
@@ -51,6 +51,16 @@ Surveys and investigations propose comments; the coordinator verifies and posts 
 Every claim in a comment carries its evidence in the comment itself: the `file:line` it rests on, or the App, query, sample id and time range it came from. The coordinator re-checks each claim before posting, as it does for a Confirmed verdict, and drops any it can't back. Open with where the comment comes from (an AF run and its date), keep it to what changes the ticket's next step, and leave out what the ticket already says. No secrets, and customer identifiers only as `What a ticket may contain` allows.
 
 Record each comment in the run log's Tickets section, and add a link from any new ticket to the tickets its description mentions.
+
+
+## Filing a known issue
+
+A run holds back a known issue instead of filing it (`references/investigate.md`, Value). When the user asks to file one after the run, preflight runs first, then:
+
+1. Find its entry in the lane's Known issues section, or in the run log's Known issues section if a later census deleted it, and its verdict in the run folder (`_autofixer/local/runs/<run>/verdicts/`). If the user's words fit more than one entry, ask which. If the verdict isn't on this machine, say because a teammate's run held it back, investigate the entry first (`references/investigate.md`).
+2. Re-check the verdict's `file:line` against the current default branch, and its counts with one query each. Without the Sematext MCP, keep the verdict's counts and say so in the ticket.
+3. File it as above. The Impact and value line says it was held back as a known issue and filed on request, so fix mode doesn't hold it back again.
+4. Move the entry from Known issues to Ticketed with the new key, and put the key in its row of the run log's Candidates table, if that log is on this machine.
 
 
 ## Without a tracker
