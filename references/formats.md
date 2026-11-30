@@ -68,13 +68,15 @@ Then five sections, in this order:
 
 Entry formats:
 
-- Noise: `- <signature> | Match: <fragment> | <reason or evidence> | <YYYY-MM-DD>`
-- Rejected: `- <signature> | Match: <fragment> | <reason or evidence> | <YYYY-MM-DD> | Revisit if: <condition>`
-- Known issues: `- <signature> | Kind: <kind> | Match: <fragment> | Value: <frequency, blast radius, consequence, impact tier> | Cost: <class, and what makes it so> | <YYYY-MM-DD> | Revisit if: <condition>`
-- Ticketed: `- <KEY> - <signature> | Kind: <kind> | Match: <fragment> | <status> | <YYYY-MM-DD>`. The ticket holds the evidence, so the entry stays short. Once a fix is written, the status is `Done: <what the fix changes>`, never its review state or PR number: nobody edits a committed file again after the merge, so those go stale. A ticket closed as not worth fixing has `Won't Fix: <why, with the numbers>`, followed by `; revisit if <condition>` when its value was the reason. The tracker and the run log hold the PR. The key may be a broader ticket whose completion makes the signature stop (say how, e.g. "retired by the cutover"). When a fix has shipped, the status says whether it holds ("fix holds: 0 since <deploy>"), and the Match targets the post-fix line if the fix changed it. A Match taken from the ticket's own evidence because the lines are past retention ends with `(from ticket, untested)`; the first run that meets the signature tests it.
+- Noise: ``- <signature> | Match: `<fragment>` | <reason or evidence> | <YYYY-MM-DD>``
+- Rejected: ``- <signature> | Match: `<fragment>` | <reason or evidence> | <YYYY-MM-DD> | Revisit if: <condition>``
+- Known issues: ``- <signature> | Kind: <kind> | Match: `<fragment>` | Value: <frequency, blast radius, consequence, impact tier> | Cost: <class, and what makes it so> | <YYYY-MM-DD> | Revisit if: <condition>``
+- Ticketed: ``- <KEY> - <signature> | Kind: <kind> | Match: `<fragment>` | <status> | <YYYY-MM-DD>``. The ticket holds the evidence, so the entry stays short. Once a fix is written, the status is `Done: <what the fix changes>`, never its review state or PR number: nobody edits a committed file again after the merge, so those go stale. A ticket closed as not worth fixing has `Won't Fix: <why, with the numbers>`, followed by `; revisit if <condition>` when its value was the reason. The tracker and the run log hold the PR. The key may be a broader ticket whose completion makes the signature stop (say how, e.g. "retired by the cutover"). When a fix has shipped, the status says whether it holds ("fix holds: 0 since <deploy>"), and the Match targets the post-fix line if the fix changed it. A Match taken from the ticket's own evidence because the lines are past retention ends with `(from ticket, untested)`; the first run that meets the signature tests it.
 - Any entry ends with `| See: <lane>` when another lane owns the code. Ranking skips such entries.
 
-A **signature** is a log message with ids, numbers, UUIDs, timestamps and hostnames normalized away. A **Match** is a fragment in the Sematext Logs query syntax that selects exactly that signature. Two special forms: a Match on lines outside the error filter ends with `(INFO)` or `(WARN)`, and a defect found in code with no log line at all has `Match: - (no log signature)`. Neither affects the residual.
+A **signature** is a log message with ids, numbers, UUIDs, timestamps and hostnames normalized away. A **Match** is a fragment in the Sematext Logs query syntax that selects exactly that signature, always in backticks so it can be lifted out of the entry as is; a suffix such as `(from ticket, untested)` follows the closing backtick. Two special forms: a Match on lines outside the error filter ends with `(INFO)` or `(WARN)`, also after the backtick, and a defect found in code with no log line at all has `Match: - (no log signature)`, without backticks since it is not a query. Neither affects the residual.
+
+When an entry's reason holds only for one burst (a rollout-order race, one client's sweep of the API), its Match is **time-boxed**: the signature's fragment AND `@timestamp:["<from>" TO "<to>"]`, in UTC, around the burst. The entry then hides only that burst, so a recurrence lands back in the residual. In Rejected, the `Revisit if:` names that recurrence.
 
 A lane's **residual** is the App's error filter from `Sources.md`, AND the lane's filter, AND NOT each Match in the lane file and in the lane's shortlist entries. It is everything no run has classified yet, so after a lane's first run it is usually empty or small.
 
@@ -83,9 +85,9 @@ A lane's **residual** is the App's error filter from `Sources.md`, AND the lane'
 
 `local/shortlist.md` holds candidates that passed the duplicate check but have no ticket yet: confirmed while autonomy is "report only", not reached by a run, or blocked. One line each:
 
-`- <signature> | Lane: <lane> | Kind: <kind> | Match: <fragment> | <evidence> | <YYYY-MM-DD>`
+``- <signature> | Lane: <lane> | Kind: <kind> | Match: `<fragment>` | <evidence> | <YYYY-MM-DD>``
 
-A candidate waiting on a diagnosability ticket ends with `| Blocked by: <KEY> | Unblocks when: <Match of the line that ticket adds>`. The added lines appear only there: the diagnosability ticket's own Ticketed entry matches the cluster it diagnoses, so new, unrelated failures logged through the added line still reach the residual. Once a candidate has its own ticket, it moves to its lane's Ticketed section; a candidate held back as a known issue moves to its lane's Known issues section.
+A candidate waiting on a diagnosability ticket ends with `` | Blocked by: <KEY> | Unblocks when: `<Match of the line that ticket adds>` ``. The added lines appear only there: the diagnosability ticket's own Ticketed entry matches the cluster it diagnoses, so new, unrelated failures logged through the added line still reach the residual. Once a candidate has its own ticket, it moves to its lane's Ticketed section; a candidate held back as a known issue moves to its lane's Known issues section.
 
 
 ## Run logs

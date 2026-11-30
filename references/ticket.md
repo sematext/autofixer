@@ -25,7 +25,7 @@ End with a divider (`---`) and an **Implementation notes** section for the agent
 
 Writing these notes costs a few hundred tokens while the context is loaded; re-deriving them later costs a second investigation.
 
-A **Diagnosability** ticket names the exact log line or span it adds. Its blocked shortlist entry gets `| Blocked by: <KEY> | Unblocks when: <Match of that line>`. Write that Match from the exact message and attribute names the ticket specifies, preferring a field-existence test (`_exists_:<attribute>`) over a phrase, since a phrase can silently match nothing (`references/sematext.md`); check with `limit=1` that the query is accepted, even though it finds nothing yet. The ticket's own entry in the lane's Ticketed section matches the cluster it diagnoses, not the lines it adds.
+A **Diagnosability** ticket names the exact log line or span it adds. Its blocked shortlist entry gets `` | Blocked by: <KEY> | Unblocks when: `<Match of that line>` ``. Write that Match from the exact message and attribute names the ticket specifies, preferring a field-existence test (`_exists_:<attribute>`) over a phrase, since a phrase can silently match nothing (`references/sematext.md`); check with `limit=1` that the query is accepted, even though it finds nothing yet. The ticket's own entry in the lane's Ticketed section matches the cluster it diagnoses, not the lines it adds.
 
 
 ## What a ticket may contain
