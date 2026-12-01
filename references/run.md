@@ -40,6 +40,7 @@ If you can delegate, run up to `parallel_briefs` briefs at once (`references/for
 Merge the candidates the lanes returned with the shortlist entries left by earlier runs.
 
 - **Cross-lane duplicates**: when two lanes report the same failure (a database error and the error line of the service that built the query, a downstream error relayed by its caller), keep one candidate, under the lane that owns the code. The edges table in `_autofixer/repo-docs/Overview.md` shows who calls whom. The other lane keeps its entry, which holds the Match for its own residual, and ends it with `| See: <owning lane>`.
+- **Match consistency**: surveys copy each other's entries for lines logged by shared code (`references/survey.md`, Lookup), and the copies must not drift apart. Take the Matches of the entries this run added or changed in the lane files (`git diff`), and search all lane files once for the text they quote. Among lanes that read the same Logs App, where entries for one line hold different Matches, either they split it on purpose (by service, caller, path or level) or the broader one also hides lines that matter: narrow every copy to the right Match and carry over the narrower entry's reason for it. If you can't tell which, list it under Needs engineer review. The briefs have finished, so no one else is writing those files.
 - **Carried-over entries**: check each shortlist entry with one count. If it hasn't been seen in the last 7 days, move it to its lane's Rejected section ("stopped"). An entry with `Blocked by` counts its `Unblocks when` Match instead, and is skipped until that line shows up. If the blocking ticket is Done and deployed but that Match still finds nothing while the original signature keeps recurring, the Match is wrong: rewrite it from the shipped code, and count again.
 
 Then rank, applying the Policies in `Instructions.md`:
@@ -86,8 +87,8 @@ Tick Report. The run ends here.
 
 ## Scoped runs
 
-- "Only lanes X and Y": every phase, for those lanes only.
-- "Survey only": stop after Phase 2 and report the candidates.
+- "Only lanes X and Y": every phase, for those lanes only; Match consistency (Phase 3) still fixes their copies in other lanes.
+- "Survey only": stop after Phase 2, run Match consistency (Phase 3), and report the candidates.
 - "Triage only": stop before Phase 5 and report the confirmed candidates.
 
 

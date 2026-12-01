@@ -1,6 +1,6 @@
 # Lane survey brief
 
-You survey one lane: turn its residual into signatures, classify every one, check the candidates for duplicates, and record the results. The survey is triage, not investigation.
+You survey one lane: turn its residual into signatures, look up what the lane files already hold for them, classify the rest, check the candidates for duplicates, and record the results. The survey is triage, not investigation.
 
 - **Inputs**: the lane file (`_autofixer/lanes/<lane>.md`), its residual count from the census with the run's window end, and any slow endpoints or failing monitors handed to it. Query the 7 days to that window end with absolute `from`/`to` times, not `now-7d`.
 - **Read**: `references/sematext.md` (Logs, Traces), `references/formats.md` (Lane files, Shortlist), `_autofixer/Sources.md`, and the Policies in `_autofixer/Instructions.md`.
@@ -10,10 +10,23 @@ You survey one lane: turn its residual into signatures, classify every one, chec
 ## Steps
 
 1. **Peel** the residual into signatures (`references/sematext.md`, Logs).
-2. **Classify the whole residual** against "What counts as actionable" below. **L1** signatures (seen on 2+ separate days in the last 7 and still happening within the last 48h) rank above **L2** (the rest, including signatures seen on a single day), but both are always classified: rare flows such as team invites or plan changes only ever show up in L2. Judge slow endpoints as the Latency kind. For a failing monitor, read the service's errors and traces inside the `Correlate:` window of its failures; a failure from a single location usually points to the network, not the code.
-3. **Check every candidate for duplicates** (below).
-4. **Record** every signature you classified under Noise, Rejected or Ticketed in the lane file, or under Known issues when another lane already holds it as one (ending `| See: <lane>`). Candidates without a ticket go in the list you return.
-5. **Return up to 10 candidates**, each with: signature, kind, Match, counts and days, a sample line, the query used, the affected Apps and whatever else the Policies ask for, the suspected code area, why it looks fixable, and how confident you are. Any claim about what code does (reads, gates, retries, how sibling services handle it) cites its `file:line`, by the same bar as `references/investigate.md`.
+2. **Look up** what the lane files already hold for your signatures, before classifying anything (Lookup, below).
+3. **Classify every signature step 2 didn't settle** against "What counts as actionable" below. **L1** signatures (seen on 2+ separate days in the last 7 and still happening within the last 48h) rank above **L2** (the rest, including signatures seen on a single day), but both are always classified: rare flows such as team invites or plan changes only ever show up in L2. Judge slow endpoints as the Latency kind. For a failing monitor, read the service's errors and traces inside the `Correlate:` window of its failures; a failure from a single location usually points to the network, not the code.
+4. **Check every candidate for duplicates** (below).
+5. **Record** every signature you classified under Noise, Rejected or Ticketed in the lane file, or under Known issues when another lane already holds it as one (ending `| See: <lane>`). Candidates without a ticket go in the list you return.
+6. **Return up to 10 candidates**, each with: signature, kind, Match, counts and days, a sample line, the query used, the affected Apps and whatever else the Policies ask for, the suspected code area, why it looks fixable, and how confident you are. Any claim about what code does (reads, gates, retries, how sibling services handle it) cites its `file:line`, by the same bar as `references/investigate.md`.
+
+
+## Lookup
+
+Lane filters don't overlap, so a line logged by shared code reaches every lane whose services log it, and an entry hides it only from its own lane's residual. Search all lane files, your own included, once for all your signatures: case-insensitive, one fixed-text pattern per signature (e.g. `grep -i -F -e '<text>' -e '<text>' _autofixer/lanes/*.md`). Take each message's fixed text up to its first variable part (an id, a path, a name), the text a Match would quote; a generic cause such as `connection refused` hits unrelated entries. Notes lines are context, not entries. For each signature with hits:
+
+- **Same meaning** (same code path, same outcome): check the hit's Match before copying it. Count it: it must select this signature's lines in your residual, which a Match time-boxed to another lane's burst doesn't. Where the code logs the same text from more than one place (one code search for all hits), the Match must tell them apart. Then copy the entry into the same section with its Match and your own counts and date. A Ticketed or Known issues copy ends with `| See: <lane holding the original>`; any other copy keeps the hit's `See:` unless it names your own lane. Don't classify it again.
+- **Its Match is too broad** (it also hides another place that logs the same text, at another level or with another outcome), as when hits differ only in their Match: copy the narrowest one that still selects all your lines, and say in its reason what the broader Match also hides. Don't edit the other lane's file: the coordinator aligns the copies (`references/run.md`, Phase 3).
+- **Another meaning here** (another outcome, tolerance or Policy in this service), or hits whose reasons disagree: classify it yourself in step 3, naming the closest entry and how yours differs. Hits whose reasons agree but whose sections differ include a stale copy: follow the Ticketed one.
+- **Not current**: a Ticketed hit also goes through the ticket rules of the Duplicate check (a Done ticket whose line still recurs is fair game), and a Rejected or Known issues hit whose `Revisit if:` your counts already meet doesn't apply.
+- **A hit in your own file** means that entry's Match misses these lines: fix it there.
+- **A hit in a lane that reads another Logs App** (its `Logs:` line) lends its reason, not its Match: write and count your own.
 
 
 ## What counts as actionable
@@ -47,7 +60,7 @@ Cases the rules above don't settle on their own:
 
 Before any digging, in this order:
 
-1. **Shared Ticketed and Known issues entries** in every lane file, since a teammate may have ticketed or held back the same failure from another lane.
+1. **Shared Ticketed and Known issues entries** in every lane file, since a teammate may have ticketed or held back the same failure from another lane. Step 2 already searched them by message text; search here by the affected class or function.
 2. **The tracker**: a text search on the signature and on the affected class or function, with the tool `Instructions.md` names. If an open ticket covers it, record it under Ticketed with that key, also when the ticket is broader than the signature but finishing it makes the signature stop (a cutover, a removal), or when it is an auto-created stub with no analysis. If what you found adds to that ticket (a sibling case, a corrected premise, the cause a stub lacks), return a proposed comment with its evidence (`references/ticket.md`, Comments on existing tickets).
 3. **Open PRs on the code host**, only when no tracker is configured. Then they are the only record of work in progress.
 
