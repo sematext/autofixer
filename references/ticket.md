@@ -35,7 +35,7 @@ The Policies in `Instructions.md` say whether tracker tickets may carry customer
 
 ## After filing
 
-Move the candidate from the shortlist to its lane's Ticketed section, with the new key (`references/formats.md`, Lane files), and put the key in its row of the run log's Candidates table.
+Move the candidate from the shortlist to its lane's Ticketed section, with the new key (`references/formats.md`, Lane files), and put the key in its row of the run log's Candidates table. An entry its survey returned as related (`references/survey.md`, Duplicate check) moves to its own lane's Ticketed section with the same key and the candidate's kind, keeping its Match, and ends `| See: <candidate's lane>` when that is another lane.
 
 Once every ticket is filed, read them back from the tracker in one query and check both directions: every field `Instructions.md` sets (parent, sprint, assignee, estimate, labels) came through, every confirmed candidate maps to exactly one ticket, comment or Known issues entry, and every ticket maps to one candidate. A search right after filing can miss tickets the tracker hasn't indexed yet, so fetch any key it didn't return directly before treating it as missing. Fix what doesn't match before the report.
 

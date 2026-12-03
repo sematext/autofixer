@@ -75,13 +75,24 @@ The `query_logs` Level column shows both fields; to count by severity in `search
    "sample":{"top_hits":{"size":1,"_source":["message","@timestamp","<cause field>"]}}}}}}}}
 ```
 
-- Its total should equal the residual count the census gave; if it doesn't, a Match reads differently in `search_logs` (phrases, above).
-- One group is usually one signature: name it from its sample and write its Match. A group whose sample and causes point at different messages holds several: split it with a terms aggregation on another cause field, or peel it by message as below. To check, count every Match you wrote against the residual in one `filters` aggregation: a Match that selects fewer lines than its group leaves another signature in it.
+- Its total should equal the residual count the census gave; if it doesn't, a Match reads differently in `search_logs` (phrases, above): it is one with a split word inside a phrase, so rewrite it in its entry so both tools read it alike. Build the residual from the Matches as written, without adding `~1`, so the gap shows.
+- One group is usually one signature: name it from its sample and write its Match. A group whose sample and causes point at different messages holds several: split it with a terms aggregation on another cause field, or peel it by message as below. A generic wrapper (a catch-all handler's line) holds as many as it has causes: split it by cause, with a cause field or, where only the stack trace holds the cause, a `filters` aggregation of likely exception classes (Causes and stack traces, below).
 - Where lines carry a logger name instead of a file and line, group by the logger name, then by the exception class. An App whose lines differ (a file and line on some, a logger name on others) takes one top-level aggregation per kind in the same body; each one's `"-"` group then also holds the other kind's lines.
 - `missing` takes a value of the field's type: `"-"` for text, `-1` for a number. Nest `terms` aggregations: `multi_terms` together with `top_hits` can fail.
 - When the output reports documents outside the buckets, raise `size`, or exclude the groups already read and repeat.
 - Lines with no statement field at all (an App with none, or `"-"` in every top-level aggregation) are peeled by message: count the dominant one with `limit=1`, exclude it with `AND NOT message:"..."`, and repeat on what is left.
 - Matches select by message and cause text, never by a line number: it moves with every edit to its file (one statement shows up as two groups across a deploy), and a Match that stops matching sends its signature back into every residual. Where two statements log the same text, tell them apart by level, service or cause.
+
+**Checking Matches.** Once every signature has a Match, check in one call your new and changed Matches, plus the lane's `(untested)` ones. Count them in a `filters` aggregation twice, at the top level and under a `filter` aggregation holding the `NOT` clauses of the lane's entries as they were before this survey:
+
+```json
+{"size":0,"query":{"query_string":{"query":"(<error filter>) AND (<lane filter>)","default_operator":"AND"}},"aggs":{
+ "lane":{"filters":{"filters":{"<name>":{"query_string":{"query":"<Match>","default_operator":"AND"}}}}},
+ "residual":{"filter":{"query_string":{"query":"NOT (<Match>) AND NOT (<Match>)","default_operator":"AND"}},
+  "aggs":{"m":{"filters":{"filters":{"<name>":{"query_string":{"query":"<Match>","default_operator":"AND"}}}}}}}}}
+```
+
+Under the residual, a Match that selects fewer lines than its groups leaves another signature in them. One that selects more at the top level overlaps an existing entry: either both are the same signature (Lookup, a hit in your own file), or one of the two Matches is too broad. The entries quoting the same text show which.
 
 **First and last occurrence.** The peeling call gives them, with the days. For one signature, `query_logs` with `sort: asc` or `sort: desc` and `limit=1` also works.
 
@@ -92,7 +103,7 @@ The `query_logs` Level column shows both fields; to count by severity in `search
 - Wildcards on class names (`*Controller*`) are unreliable, because fully qualified class names tokenize as one long term. Stack traces of failures while writing a response often lack the frame that handled the request.
 - **Request path**: `query_traces` with `minDuration` around the error's timestamp, then `get_trace`, often pins the endpoint to the second.
 
-**Context.** `get_log_context` returns the lines around one entry. On an App that many services write to, `query` keeps the neighbours to one service, and `fields` shows which service logged each. `fullMessage: true` shows the whole message, such as a full SQL query.
+**Context.** `get_log_context` returns the lines around one entry. On an App that many services write to, `query` keeps the neighbours to one service, and `fields` shows which service logged each; with `query`, neighbours can be hours apart and out of order, so read their timestamps. `fullMessage: true` shows the whole message, such as a full SQL query.
 
 
 ## Traces
@@ -106,7 +117,7 @@ The `query_logs` Level column shows both fields; to count by severity in `search
 
 ## Infra and events
 
-- **Starts and stops before a burst**: before reading code, check `list_events` for container starts and stops (`Started container`, `Stopping container`, `Pod evicted`) around the first line of an error burst. A burst within a minute after a start points at startup ordering (a race on first use, a cache not yet warmed, a dependency not ready); one in the seconds after a stop points at shutdown ordering (a resource closed while work is still in flight, a final flush that never runs). Both are code defects even though an infra event triggers them.
+- **Starts and stops before a burst**: before reading code, check `list_events` for container starts and stops (`Started container`, `Stopping container`, `Pod evicted`) around the first line of an error burst. A burst within a minute after a start points at startup ordering (a race on first use, a cache not yet warmed, a dependency not ready); one in the seconds after a stop points at shutdown ordering (a resource closed while work is still in flight, a final flush that never runs). Both are code defects even though an infra event triggers them. A burst that ends once a new version is running, after a migration or config change, is rollout order instead (`references/survey.md`, What counts as actionable).
 - **Reading `list_events`**: it lists Warning events before the rest and can repeat an event, so filter with `query` and order what you read by timestamp, not by position in the list. Kubernetes events carry the object in `kubernetes.name` (plus `kubernetes.kind`, `kubernetes.reason`, `kubernetes.namespace`, `kubernetes.node`), so `kubernetes.name.raw:<workload>*` selects a workload and its pods; prefer such field-scoped terms, since several bare terms ORed together can fail with `too_many_nested_clauses`.
 - **Restarts and drains**: on Kubernetes, a minute-long burst of `connection refused` or `context canceled` against one service is usually a node drain or a restart, not a bug, and single-replica services show it most. Confirm with `list_events` on the Infra App (`eventType: ["infra"]`, `query: "drain"`; look for events like `Pod evicted due to node drain`). Whether the caller handles the blip correctly is still a Resilience question (`references/survey.md`).
 - **OOM kills**: infra events titled `<process> process terminated by OOM killer` (the process name is cut to 15 characters). `Back-off restarting failed container` marks a crash loop. Container memory is `container.memory.usage` and `container.memory.limit`, by `container.name`.
