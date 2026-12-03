@@ -28,7 +28,7 @@ Every App in the account has a type (`list_apps` shows it, and its `appType` par
 
 | Source | Role | Tools | Look for |
 |---|---|---|---|
-| Logs | Detect, Enrich | `query_logs`, `get_log_context` | each lane's errors; the lines around an error |
+| Logs | Detect, Enrich | `query_logs`, `search_logs`, `describe_log_fields`, `get_log_context` | each lane's errors, grouped by the statement that logged them; the lines around an error |
 | Traces | Detect, Enrich | `get_traces_overview`, `query_traces`, `get_trace` | 5xx and slow endpoints; the request path and spans behind a log error |
 | Synthetics | Detect | `list_synthetics_failed_runs`, `get_synthetics_run`, `get_synthetics_availability` | failed checks, which users see first; then the `Correlate:` window into logs and traces |
 | Experience (RUM) | Enrich | `list_metrics`, `query_metrics` | user-facing impact of a regression |
@@ -40,37 +40,59 @@ Every App in the account has a type (`list_apps` shows it, and its `appType` par
 
 ## Logs
 
+Three tools read a Logs App:
+
+- `query_logs` reads lines and counts one query. Its header reports the total, so `limit=1` counts without pulling rows; terms without an operator are ANDed. `fields` adds up to six columns, such as the service, an error cause or a stack trace, and its IDs and timestamps feed `get_log_context`. It is the default for reading lines.
+- `search_logs` runs an OpenSearch request body: counts per value, per day, several counts in one call, first and last occurrence. Use it for anything that groups. The window comes from `from`/`to`, so leave the window out of the body; use `"size":0` when you only want aggregations. Terms without an operator are ORed there, so set `"default_operator":"AND"` on every `query_string`. Scripts aren't allowed, and hits are capped at 100.
+- `describe_log_fields` lists an App's fields: which can be aggregated, which need an exact-match sub-field, and sample values. Scope it with `query` (the error filter, one service), since a field that few lines carry, such as an error cause, ranks low otherwise.
+
 **Severity.** Depending on the shipper, severity is in `level` or in `severity`, and some entries carry neither (just the raw line). Use filters that cover both fields, as the Logs pie chart in the Sematext UI does:
 
 - Errors: `level:(error OR err OR fatal OR critical) OR severity:(error OR err OR fatal OR critical)`
 - Warnings: `level:(warn OR warning OR alert) OR severity:(warn OR warning OR alert)`
 
-The `query_logs` Level column may read only one of the two fields, so a column full of `-` can mean "the other field", not "no errors".
+The `query_logs` Level column shows both fields; to count by severity in `search_logs`, aggregate `level` and `severity` separately.
 
-**Exact matches.** Metadata fields such as `kubernetes.pod_labels.app` and `container.name` can be tokenized on `-`: `kubernetes.pod_labels.app:api` then also matches `api-gateway`, and a wildcard such as `container.name:api-*` matches nothing. Many Apps have an exact-match sub-field (often `.raw`, as in `kubernetes.pod_labels.app.raw:api`). Setup checks which one each App has, and lane filters use it. A bare service name has the same problem: `api` also matches every longer name that contains it.
+**Exact matches.** Metadata fields such as `kubernetes.pod_labels.app` and `container.name` can be tokenized on `-`: `kubernetes.pod_labels.app:api` then also matches `api-gateway`, and a wildcard such as `container.name:api-*` matches nothing. Such fields have an exact-match sub-field, which `describe_log_fields` names (often `.raw`, sometimes `.keyword`, and it can differ from field to field), as in `kubernetes.pod_labels.app.raw:api`. Lane filters and aggregations use it. A bare service name has the same problem: `api` also matches every longer name that contains it.
 
-**Free text reaches every field.** Bare terms and quoted phrases search every indexed field, the stack trace included, while `field:value` searches one field. Two consequences:
+**Free text reaches every field.** Bare terms and quoted phrases search every indexed field, the stack trace included, while `field:value` searches one field. Consequences:
 
 - Each bare term expands across all fields, so a long query with many of them can fail with `too_many_nested_clauses`. Field-scoped phrases (`message:"..."`) don't expand. Groups of about five bare terms usually work.
 - A `message:"..."` phrase misses lines that embed a whole object in the message; a bare phrase still matches them.
-- A quoted phrase can match nothing even though the text is there, usually because the index also splits a word inside it, such as camelCase (`lastDataReceivedDate` into `last data received date`). A phrase with such a word between other words finds nothing, while the same word at either end of the phrase, or written split and lowercased inside it, matches. `*` inside a phrase is literal. Message length is not a cause. When in doubt AND the single terms, and never read a 0 from a phrase as absence.
+- A quoted phrase with a word the index splits (camelCase such as `ClickHouse`, snake_case, dotted, a contraction) between other words can match nothing as written. `query_logs` also searches it with that word split, and says so when it returns lines; `search_logs` doesn't, so append `~1` there (`message:"slow ClickHouse query"~1`). The same word at either end of the phrase matches. Write a Match's phrases so both tools read them alike: the split word written out in lowercase (`message:"slow click house query"`), or the phrase ended at it. Test new Matches in `search_logs`. `*` inside a phrase is literal. Never read a 0 from a phrase as absence.
 
-**Counting.** The `query_logs` header reports the total number of matches, so `limit=1` counts any query without pulling rows. Terms without an operator are ANDed.
+**Statement and cause fields.** Most loggers stamp each line with fields that name the statement that logged it: a source file and line, a function, or a logger (class) name. Structured loggers also put the error's cause in fields of its own (an `error` object with `error.message` and `error.type`, an exception's class and message). `message` itself is usually text only and can't be grouped. `Sources.md` records each App's statement and cause fields; if it doesn't, `describe_log_fields` scoped to the error filter finds them.
 
-**Peeling signatures.** A signature is the message with ids, numbers, UUIDs, timestamps and hostnames normalized away. The MCP has no aggregation, so peel signatures instead: count the dominant one with `limit=1`, exclude it with `AND NOT message:"..."`, and repeat on what is left.
+**Peeling signatures.** A signature is the message with ids, numbers, UUIDs, timestamps and hostnames normalized away. Peel a residual with one `search_logs` call that groups it by the App's statement fields and gives each group its first and last occurrence, its days, its top causes and a sample line:
 
-**First and last occurrence.** `sort: asc` and `sort: desc` with `limit=1` tell whether a signature spans 2+ days and is still recent.
+```json
+{"size":0,"query":{"query_string":{"query":"<residual>","default_operator":"AND"}},"aggs":{
+ "stmt":{"terms":{"field":"<file field>","size":20,"missing":"-"},"aggs":{
+  "line":{"terms":{"field":"<line field>","size":5,"missing":-1},"aggs":{
+   "first":{"min":{"field":"@timestamp"}},"last":{"max":{"field":"@timestamp"}},
+   "days":{"date_histogram":{"field":"@timestamp","fixed_interval":"1d","min_doc_count":1}},
+   "cause":{"terms":{"field":"<cause field>","size":3}},
+   "sample":{"top_hits":{"size":1,"_source":["message","@timestamp","<cause field>"]}}}}}}}}
+```
 
-**What `query_logs` doesn't show.** It returns timestamp, level, host and message only: no stack trace, no service or container name, and Host is often `-` for container logs. Free text fills the gap:
+- Its total should equal the residual count the census gave; if it doesn't, a Match reads differently in `search_logs` (phrases, above).
+- One group is usually one signature: name it from its sample and write its Match. A group whose sample and causes point at different messages holds several: split it with a terms aggregation on another cause field, or peel it by message as below. To check, count every Match you wrote against the residual in one `filters` aggregation: a Match that selects fewer lines than its group leaves another signature in it.
+- Where lines carry a logger name instead of a file and line, group by the logger name, then by the exception class. An App whose lines differ (a file and line on some, a logger name on others) takes one top-level aggregation per kind in the same body; each one's `"-"` group then also holds the other kind's lines.
+- `missing` takes a value of the field's type: `"-"` for text, `-1` for a number. Nest `terms` aggregations: `multi_terms` together with `top_hits` can fail.
+- When the output reports documents outside the buckets, raise `size`, or exclude the groups already read and repeat.
+- Lines with no statement field at all (an App with none, or `"-"` in every top-level aggregation) are peeled by message: count the dominant one with `limit=1`, exclude it with `AND NOT message:"..."`, and repeat on what is left.
+- Matches select by message and cause text, never by a line number: it moves with every edit to its file (one statement shows up as two groups across a deploy), and a Match that stops matching sends its signature back into every residual. Where two statements log the same text, tell them apart by level, service or cause.
 
-- **Exception class**: `message:"<signature>" AND SomeException` counts how many entries of a cluster carry that class. Check the lane Notes first: generic wrapper messages may already have their breakdown recorded. Otherwise start with an OR group of about five likely classes, then bisect until the counts add up to the cluster total.
-- **Cause text**: quoted phrases work too (`AND "Broken pipe"`, `AND "Connection reset"`).
-- **Structured attributes**: structured loggers often put the cause in an attribute (an `error` object with `error.message`, `error.type`) that the rows never show. `field:<term>` (`error.message:timeout`) works where the App maps the field and silently matches nothing where it doesn't; bare terms reach attributes either way; `_exists_:<field>` tests presence. Check once per App which form works, note it in `Sources.md`, and bisect causes with that form.
+**First and last occurrence.** The peeling call gives them, with the days. For one signature, `query_logs` with `sort: asc` or `sort: desc` and `limit=1` also works.
+
+**Causes and stack traces.** `query_logs` with `fields` shows them per line, under the names `describe_log_fields` gives (an `error.message`, an exception's class and message, a stack trace field). For the breakdown of a cluster, a terms aggregation on its cause field counts its top causes in one call. Values longer than the exact field keeps fall in no bucket, and causes that embed ids split into one bucket per id. Where no field holds the cause, count likely exception classes or phrases (`SomeException`, `"Broken pipe"`) as bare terms in one `filters` aggregation. Check the lane Notes first: generic wrapper messages may already have their breakdown recorded.
+
+- `field:<term>` works where the App maps the field and silently matches nothing where it doesn't; bare terms reach every field; `_exists_:<field>` tests presence.
 - **Service**: filter on the lane's exact-match service field, never on a tokenized field or a bare name.
 - Wildcards on class names (`*Controller*`) are unreliable, because fully qualified class names tokenize as one long term. Stack traces of failures while writing a response often lack the frame that handled the request.
 - **Request path**: `query_traces` with `minDuration` around the error's timestamp, then `get_trace`, often pins the endpoint to the second.
 
-**Context.** `get_log_context` returns the lines around one entry. `fullMessage: true` shows the whole message, such as a full SQL query.
+**Context.** `get_log_context` returns the lines around one entry. On an App that many services write to, `query` keeps the neighbours to one service, and `fields` shows which service logged each. `fullMessage: true` shows the whole message, such as a full SQL query.
 
 
 ## Traces

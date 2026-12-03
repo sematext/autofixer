@@ -8,7 +8,7 @@ The files AF reads and writes, and what goes in each. Paths are relative to the 
 ```
 _autofixer/
   Instructions.md     repos, integrations, autonomy, policies, watchlist, style       committed
-  Sources.md          Apps AF reads, their roles (Detect, Enrich), filters, quirks    committed
+  Sources.md          Apps AF reads, roles (Detect, Enrich), fields, filters, quirks  committed
   repo-docs/          Overview.md (services, edges, build and test), one doc per area committed
   lanes/<lane>.md     scope, Noise, Rejected, Known issues, Ticketed, Notes           committed
   tickets/            Markdown tickets, only when no tracker is configured            committed

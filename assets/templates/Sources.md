@@ -8,6 +8,7 @@ Last modified at: <Mon D YYYY>
 ### <App name> (<id>, <type>)
 - Retention <n>d, about <n> ERROR per 7d
 - Severity: `<level|severity|none>`. Service: `<field>`, exact match `<field>`
+- Statement: `<file field>` + `<line field>` | `<logger field>` | none. Cause: `<exact cause fields>`
 - Survey: <filter>
 - Quirks: <...>
 

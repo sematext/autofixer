@@ -24,9 +24,9 @@ Cheap, and done before any question. Save what it finds in `_autofixer/local/set
 
 - `list_apps`: every App with its type, retention and last data.
 - For each Logs App:
-  - Severity field: count `level:*` and `severity:*` over 24h (`limit=1`, read the total).
-  - Service field: try `kubernetes.pod_labels.app`, `kubernetes.container.name`, `container.name`, `service.name`, `service` and `app` as `<field>:*`. Then find its exact-match sub-field (often `.raw`): take a service name containing `-` and compare the counts of `<field>:<name>` and `<field>.raw:<name>`. The exact field must not also match longer names.
-  - Services seen: count each service name found in the code (below) on the exact-match field over 7 days, both errors and all lines.
+  - Fields: `describe_log_fields` over 7 days, once on all lines and once scoped to the error filter, since the fields error lines carry are rare among all lines. Take the severity field, the field naming the service (often `kubernetes.pod_labels.app`, `container.name` or `service.name`) with its exact-match sub-field, the statement fields and the cause fields (`references/sematext.md`, Logs).
+  - Severity: count `level:*` and `severity:*` over 24h in one `search_logs` call.
+  - Services seen: one `search_logs` terms aggregation on the exact service field over 7 days, with the error count per service, to match against the services found in the code (below).
 - For each Traces App: the Service Health table of `get_traces_overview` over 24h.
 - `get_network_map`, if Infra Apps have Network Map: the live connections between services.
 - `list_events` over 7 days: which event types exist, deployments above all.
@@ -75,7 +75,7 @@ Writing `repo-docs/` needs a full read of the code. Before starting it:
 From the templates in `assets/templates/`, following the format rules below:
 
 - `_autofixer/Instructions.md`: the interview's answers.
-- `_autofixer/Sources.md`: every App with its role (Detect, Enrich or Not used), its severity and service fields, and its survey filter.
+- `_autofixer/Sources.md`: every App with its role (Detect, Enrich or Not used), its severity, service, statement and cause fields, and its survey filter.
 - `_autofixer/repo-docs/Overview.md`, and one area doc per lane or group of lanes. Where a maintained doc already exists, point to it instead of copying it.
 - `_autofixer/lanes/<lane>.md`: the scope header, empty sections, and Notes seeded with what discovery learned.
 - `_autofixer/.gitignore`, copied from `assets/templates/gitignore`, and `_autofixer/local/` with this developer's `user.md`, from `assets/templates/user.md`.
