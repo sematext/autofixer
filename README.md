@@ -8,14 +8,14 @@ It works in three steps:
 2. **Pinpoint** the root cause in your source code, using clues from that data.
 3. **Fix** them: it files a ticket for each confirmed issue worth fixing, with everything a fix needs, and fixes a ticket when you ask.
 
-AF is plain Markdown in the [Agent Skills](https://agentskills.io) format, so it works with any coding agent that loads skills.
+AF is Markdown plus one small Python script, in the [Agent Skills](https://agentskills.io) format, so it works with any coding agent that loads skills.
 
 
 ## What you need
 
 - A Sematext Cloud account receiving your application's logs, and ideally its traces, synthetic monitor runs, infrastructure metrics and deployment events too.
 - The hosted Sematext MCP server, connected to your agent. AF can set it up for you; the [installation guide](https://sematext.com/docs/mcp/getting-started/) has the details.
-- A coding agent that loads Agent Skills and can run shell commands.
+- A coding agent that loads Agent Skills and can run shell commands, and Python 3.
 - Optionally, an issue tracker and a code host your agent can reach, such as JIRA and GitHub. Without them, AF writes tickets as Markdown files and leaves fixes on local branches.
 
 
@@ -50,4 +50,4 @@ Clone this repository into the directory your agent loads skills from, keeping t
 
 ## Contributing
 
-Run `dev/check.sh` before submitting changes. It checks the skill's metadata against the Agent Skills spec, checks that every file the skill mentions exists, and catches anything specific to one organization or agent that slipped in.
+Run `dev/check.sh` before submitting changes. It checks the skill's metadata against the Agent Skills spec, checks that every file the skill mentions exists, runs the census script's tests, and catches anything specific to one organization or agent that slipped in.

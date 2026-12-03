@@ -3,7 +3,7 @@
 - Services: `<service>`
 - Code: `<path>/`
 - Docs: `repo-docs/<Area>.md`
-- Logs: <App> (<id>), `<filter>`
+- Logs: <App> (<id>), filter: `<filter>` | the whole App
 - Traces: `<service>` | not instrumented
 
 

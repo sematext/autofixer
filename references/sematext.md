@@ -57,7 +57,7 @@ The `query_logs` Level column shows both fields; to count by severity in `search
 
 **Free text reaches every field.** Bare terms and quoted phrases search every indexed field, the stack trace included, while `field:value` searches one field. Consequences:
 
-- Each bare term expands across all fields, so a long query with many of them can fail with `too_many_nested_clauses`. Field-scoped phrases (`message:"..."`) don't expand. Groups of about five bare terms usually work.
+- Each bare term expands across all fields, so a long query with many of them can fail with `too_many_nested_clauses`. Field-scoped phrases (`message:"..."`) don't expand. Groups of about five bare terms usually work. The limit counts each query on its own, while a residual adds up the bare terms of all its Matches: split its NOT clauses between the query and nested `filter` aggregations, which AND together, as the census script does.
 - A `message:"..."` phrase misses lines that embed a whole object in the message; a bare phrase still matches them.
 - A quoted phrase with a word the index splits (camelCase such as `ClickHouse`, snake_case, dotted, a contraction) between other words can match nothing as written. `query_logs` also searches it with that word split, and says so when it returns lines; `search_logs` doesn't, so append `~1` there (`message:"slow ClickHouse query"~1`). The same word at either end of the phrase matches. Write a Match's phrases so both tools read them alike: the split word written out in lowercase (`message:"slow click house query"`), or the phrase ended at it. Test new Matches in `search_logs`. `*` inside a phrase is literal. Never read a 0 from a phrase as absence.
 
@@ -75,7 +75,7 @@ The `query_logs` Level column shows both fields; to count by severity in `search
    "sample":{"top_hits":{"size":1,"_source":["message","@timestamp","<cause field>"]}}}}}}}}
 ```
 
-- Its total should equal the residual count the census gave; if it doesn't, a Match reads differently in `search_logs` (phrases, above): it is one with a split word inside a phrase, so rewrite it in its entry so both tools read it alike. Build the residual from the Matches as written, without adding `~1`, so the gap shows.
+- Its total (the innermost filter's count when the residual is split) should equal the residual count the census gave; if it doesn't, a Match reads differently in `search_logs` (phrases, above): it is one with a split word inside a phrase, so rewrite it in its entry so both tools read it alike. Build the residual from the Matches as written, without adding `~1`, so the gap shows.
 - One group is usually one signature: name it from its sample and write its Match. A group whose sample and causes point at different messages holds several: split it with a terms aggregation on another cause field, or peel it by message as below. A generic wrapper (a catch-all handler's line) holds as many as it has causes: split it by cause, with a cause field or, where only the stack trace holds the cause, a `filters` aggregation of likely exception classes (Causes and stack traces, below).
 - Where lines carry a logger name instead of a file and line, group by the logger name, then by the exception class. An App whose lines differ (a file and line on some, a logger name on others) takes one top-level aggregation per kind in the same body; each one's `"-"` group then also holds the other kind's lines.
 - `missing` takes a value of the field's type: `"-"` for text, `-1` for a number. Nest `terms` aggregations: `multi_terms` together with `top_hits` can fail.

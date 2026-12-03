@@ -55,7 +55,7 @@ Scope header, at the top of the file:
 - `Services`: service names as they appear in telemetry
 - `Code`: the directories that hold them
 - `Docs`: the `repo-docs/` files to read
-- `Logs`: the App (name and id) and the filter that selects this lane's lines
+- `Logs`: the App (name and id) and the filter that selects this lane's lines, written ``filter: `<query>` ``, or `the whole App` for a lane that reads all of it; one filter serves all the lane's Apps, and the census script reads it from there
 - `Traces`: service names in the Traces App, or "not instrumented"
 
 Then five sections, in this order:
@@ -68,7 +68,7 @@ Then five sections, in this order:
 
 Entry formats, where the date is the day the entry last changed:
 
-- Noise: ``- <signature> | Match: `<fragment>` | <reason or evidence> | <YYYY-MM-DD>``
+- Noise: ``- <signature> | Match: `<fragment>` | 7d: <App> <count>[, <App> <count>] | <reason or evidence> | <YYYY-MM-DD>``
 - Rejected: ``- <signature> | Match: `<fragment>` | <reason or evidence> | <YYYY-MM-DD> | Revisit if: <condition>``
 - Known issues: ``- <signature> | Kind: <kind> | Match: `<fragment>` | Value: <frequency, blast radius, consequence, impact tier> | Cost: <class, and what makes it so> | <YYYY-MM-DD> | Revisit if: <condition>``
 - Ticketed: ``- <KEY> - <signature> | Kind: <kind> | Match: `<fragment>` | <status> | <YYYY-MM-DD>``. The ticket holds the evidence, so the entry stays short. Once a fix is written, the status is `Done: <what the fix changes>`, never its review state or PR number: nobody edits a committed file again after the merge, so those go stale. A ticket closed as not worth fixing has `Won't Fix: <why, with the numbers>`, followed by `; revisit if <condition>` when its value was the reason. The tracker and the run log hold the PR. The key may be a broader ticket whose completion makes the signature stop (say how, e.g. "retired by the cutover"). When a fix has shipped, the status says whether it holds ("fix holds: 0 since <deploy>"), and the Match targets the post-fix line if the fix changed it.
@@ -77,6 +77,8 @@ Entry formats, where the date is the day the entry last changed:
 A **signature** is a log message with ids, numbers, UUIDs, timestamps and hostnames normalized away. A **Match** is a fragment in the Sematext Logs query syntax that selects exactly the entry's signatures, always in backticks so it can be lifted out of the entry as is; a suffix follows the closing backtick. A Match no line in retention can test ends with `(untested)`, or `(from ticket, untested)` when taken from a ticket's evidence; the survey's Matches check counts it each run (`references/sematext.md`, Checking Matches) and drops the suffix once it selects lines. Messages with one cause and one remedy (the errors of one burst, a cause and the wrapper that relays it) share an entry, whose Match ORs their fragments. A generic wrapper's fragment is always ANDed with its cause's text, so the entry doesn't hide the wrapper's other causes. Two special forms: a Match on lines outside the error filter ends with `(INFO)` or `(WARN)`, also after the backtick, and a defect found in code with no log line at all has `Match: - (no log signature)`, without backticks since it is not a query. Neither affects the residual.
 
 When an entry's reason holds only for one burst (a rollout-order race, one client's sweep of the API), its Match is **time-boxed**: the signature's fragment AND `@timestamp:["<from>" TO "<to>"]`, in UTC, around the burst. The entry then hides only that burst, so a recurrence lands back in the residual. In Rejected, the `Revisit if:` says when a recurrence changes the verdict; the census skips it (`references/run.md`, Phase 1), and the survey that meets the recurrence finds the entry through Lookup.
+
+A Noise entry's `7d:` field is its **baseline**: how many lines its Match selected in each Logs App (the App's error filter AND the lane's filter AND the Match; no error filter for an `(INFO)` or `(WARN)` Match) over the 7-day window of the survey that last classified it, in plain digits. Every census compares its counts with the baseline to catch entries that grew (`references/run.md`, Phase 1), and fills in a missing one, but only a survey that weighs the entry again resets it. A time-boxed Noise entry has none, since its count can only fall.
 
 A lane's **residual** is the App's error filter from `Sources.md`, AND the lane's filter, AND NOT each Match in the lane file and in the shortlist entries whose `Lane:` is this lane. It is everything no run has classified yet, so after a lane's first run it is usually empty or small.
 
@@ -111,6 +113,7 @@ Tick a box only after that unit's results are on disk (lane file, shortlist, run
 
 Each run also has a run folder, `local/runs/<YYYY-MM-DD-HHMM>/`, for what its briefs return, saved in full as soon as each return arrives and before acting on it:
 
+- `census-<App>.txt`: the census call's output for each Logs App, as `search_logs` returned it.
 - `candidates.md`: every survey's candidate entries as returned (counts, samples, `file:line`, duplicate check), one heading per candidate.
 - `verdicts/<candidate>.md`: each investigation's verdict as returned, with its implementation notes.
 
