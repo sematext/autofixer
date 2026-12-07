@@ -42,6 +42,7 @@ The first is the skill version whose formats the doc follows; setup and refresh 
 - `branch_prefix`: the developer's prefix for branch names, e.g. initials
 - `mcp_servers`: which configured MCP server reaches which Sematext account, when there is more than one
 - `parallel_briefs`: how many briefs a run may have in flight at once when the agent can delegate. Optional, 2 if unset; preflight doesn't ask for it. Raise it only when the developer's usage limits have room to spare
+- `models`: the model, and the reasoning effort where the agent sets one, for each tier of brief (`SKILL.md`, Ground rules), as `reasoning: <model>; routine: <model>`. Optional; preflight doesn't ask for it. Unset, each tier takes the default `SKILL.md` gives
 
 `Instructions.md` may reference other keys too. Preflight asks for any that are missing.
 
@@ -114,8 +115,10 @@ Tick a box only after that unit's results are on disk (lane file, shortlist, run
 Each run also has a run folder, `local/runs/<YYYY-MM-DD-HHMM>/`, for what its briefs return, saved in full as soon as each return arrives and before acting on it:
 
 - `census-<App>.txt`: the census call's output for each Logs App, as `search_logs` returned it.
+- `census.md`: the census brief's report, as returned.
 - `candidates.md`: every survey's candidate entries as returned (counts, samples, `file:line`, duplicate check), one heading per candidate.
-- `verdicts/<candidate>.md`: each investigation's verdict as returned, with its implementation notes.
+- `verdicts/<candidate>.md`: each investigation's verdict as returned, with its ticket draft. Filing adds `Filed: <KEY>` as its first line.
+- `filing.md`: the filing brief's return, with each candidate's key and each comment's ticket.
 
 Ranking, ticketing and a resumed run read from here, so a lost context or a usage limit never costs a finished brief. Leave secrets out, as everywhere; customer identifiers may stay, since the folder is personal, but tickets copy from it only what `Instructions.md` allows.
 
@@ -128,7 +131,7 @@ Then these sections:
 - **Shortlist**: every candidate still open, ranked, with its lane and kind.
 - **Needs engineer review**: what AF can't or shouldn't do itself, each item with enough detail to act on without the rest of the log: issues whose fix lies outside the repositories in `Instructions.md` (infrastructure, deployment config, another team's code), findings that need a decision AF shouldn't make (a security review, a priority), leads below the candidate bar, and actions in other people's work (a comment on their PR, replaying dead-lettered messages).
 - **Shared changes**: the committed files the run changed, new Noise entries first (they hide a signature for good), and a suggested commit message.
-- **Usage**: what the run cost, so runs can be compared over time. Always the work counts: each lane's residual at the census, the lanes surveyed, the candidates, the investigations, the tickets filed, and any interruptions (usage limits, restarts). Token counts only if your agent can report them: input without cache reads, and output, split into surveys, investigations and coordination. When an earlier run log exists, put its figures next to this run's.
+- **Usage**: what the run cost, so runs can be compared over time. Always the work counts: each lane's residual at the census, the lanes surveyed, the candidates, the investigations, the tickets filed, and any interruptions (usage limits, restarts). Token counts only if your agent can report them: input without cache reads, and output, split into the census, surveys, investigations, filing and coordination, each with the model it ran on. When an earlier run log exists, put its figures next to this run's.
 - **Proposed changes**, in three groups: **Repo layer** (edits to `_autofixer/`), **MCP feedback** (how additions or changes to the Sematext MCP Server could have made your job easier, keeping in mind MCP limitations and best practices) and **Skill feedback** (where this skill's instructions were wrong, unclear or missing something).
 
 

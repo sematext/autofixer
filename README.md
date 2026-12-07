@@ -30,6 +30,8 @@ Clone this repository into the directory your agent loads skills from, keeping t
 - **"Run Autofixer"** surveys the telemetry, investigates the candidates and files a ticket for each confirmed issue. A real issue whose fix would cost far more than it saves (such as a rare, invisible failure that needs a migration) becomes a known issue instead: the report flags it, and "file the known issue X" files it anyway. Narrow a run with "only lanes X and Y", "triage only" or "survey only". "Continue the AF run" resumes an interrupted run.
 - **"Fix PROJ-123"** fixes one ticket in a session of its own: a check that it's still worth fixing, a failing test first, a review of the diff, then a PR. If the fix turns out not to be worth it, AF closes the ticket as Won't Fix with its numbers (as far as its autonomy allows), and "fix PROJ-123 anyway" builds it regardless.
 
+Start runs and fixes on a capable reasoning model, since ranking candidates, re-checking verdicts and writing fixes happen in your session. Where your agent lets AF pick a model per sub-agent, AF runs surveys and investigations on that model at medium reasoning effort, and the census and ticket filing on a cheaper one. Set `models` in `_autofixer/local/user.md` to choose others.
+
 
 ## What AF writes into your repository
 

@@ -77,4 +77,4 @@ Before any digging, in this order:
 
 ## Budget
 
-About 40 tool calls for the lane, plus one or two per candidate for the duplicate check, once most of its signatures are classified. A lane's first survey sees every signature as new and can take 60-120; later runs only see what is new.
+About 30 tool calls for the lane, plus one or two per candidate for the duplicate check, once most of its signatures are classified. A lane's first survey sees every signature as new and can take 40-90; later runs only see what is new.

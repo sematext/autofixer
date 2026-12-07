@@ -3,7 +3,7 @@
 You investigate one candidate from a lane survey and return a verdict. The investigation is read-only: change no files, file no tickets.
 
 - **Inputs**: the candidate (signature, kind, Match, counts, sample line, query, suspected code area) and its lane file.
-- **Read**: `references/sematext.md` for queries, plus the files named in the steps.
+- **Read**: `references/sematext.md` for queries, `references/ticket.md` (Description, What a ticket may contain) for the ticket draft a verdict carries, plus the files named in the steps.
 - **Return**: one verdict, with any notes you propose. Whoever started the brief records them.
 
 
@@ -15,7 +15,7 @@ You investigate one candidate from a lane survey and return a verdict. The inves
 4. **Check for a deployment.** Find the signature's first occurrence (`sort: asc`, `limit=1`), then look for deployment events in the hours before it (`references/sematext.md`, Infra and events). If one exists and names a commit or version, read `git log <previous>..<deployed>` on the suspect paths first: a signature that appears right after a deploy most likely comes from that range.
 5. **Check what is deployed**, if `_autofixer/Instructions.md` defines "Deployed version". Production can lag the default branch, so before calling something a regression, or a merged fix "not working", confirm the commit is deployed, as that section describes. Fetch the repository first, since the deployed commit may be newer than your clone; if you can't fetch, compare through the code host's API.
 6. **Estimate the value** of a confirmed issue (Value, below), from counts rather than guesses.
-7. **Stop at about 40 tool calls** and return one verdict.
+7. **Stop at about 30 tool calls** and return one verdict.
 
 
 ## Value
@@ -48,9 +48,9 @@ The rule: a confirmed issue with Low impact and a Costly fix is a **known issue*
 
 ## Verdicts
 
-- **Confirmed**: `file:line`, the mechanism, the impact (accounts or Apps affected), the value (the four estimates, the impact tier and the cost class, plus `Revisit if:` for a known issue), the proposed fix and how to test it, and the duplicate check result.
-- **Confirmed, fold into `<KEY>`**: real, but it belongs to an existing open ticket or PR (a sibling case, the same change). Everything a Confirmed verdict holds, plus the comment to post there, with the evidence for each claim (`references/ticket.md`, Comments on existing tickets).
-- **Blocked by data**: what is missing, and the log line or span that would provide it. It becomes a Diagnosability candidate.
+- **Confirmed**: the ticket draft (`references/ticket.md`, Description), which holds the `file:line`, the mechanism, the impact (accounts or Apps affected), the value (the four estimates, the impact tier and the cost class), the proposed fix and how to test it. Then the duplicate check result, and `Revisit if:` for a known issue. Filing copies the draft without reading the code again, so write it ready to file.
+- **Confirmed, fold into `<KEY>`**: real, but it belongs to an existing open ticket or PR (a sibling case, the same change). Instead of a draft, the comment to post there, holding the `file:line`, mechanism, value and proposed fix a Confirmed verdict would, with the evidence for each claim (`references/ticket.md`, Comments on existing tickets). Then the duplicate check result.
+- **Blocked by data**: what is missing, and the draft of the Diagnosability ticket that adds the log line or span to provide it, with that line's Match (`references/ticket.md`, Description). It becomes a Diagnosability candidate.
 - **Rejected**: why, what was learned, and a `Revisit if:` condition, if applicable.
 
 Whatever the verdict, propose a one-line note for anything the next agent in this lane needs and can't get from grep or `git log`: data quirks for the lane's Notes, intentional code behaviour for the area doc's Gotchas (`references/formats.md`, Lane files). If what you learned corrects or adds to an existing ticket, even one you only read for the duplicate check, propose a comment with the evidence for each claim (`references/ticket.md`, Comments on existing tickets).

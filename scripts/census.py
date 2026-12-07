@@ -4,7 +4,7 @@
   census.py body --app <name> --error-filter <query> --end <ISO time, UTC>
   census.py read --app <name> --output <saved search_logs output> [--write]
 
-Run both from the repository root (or pass --af <path to _autofixer>). See references/run.md, Phase 1.
+Run both from the repository root (or pass --af <path to _autofixer>). See references/census.md.
 """
 import argparse
 import datetime as dt

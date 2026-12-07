@@ -3,7 +3,7 @@ name: autofixer
 description: Finds and fixes bugs in your codebase using production observability data from Sematext Cloud. Use when the user asks to set up Autofixer for a repository, run Autofixer (an "AF run"), continue an interrupted run, fix a ticket Autofixer filed, or file a known issue it held back. Requires a Sematext Cloud account and the hosted Sematext MCP server.
 compatibility: Needs the hosted Sematext MCP server, git, Python 3, and an agent that can read files and run shell commands. An issue tracker and a code host are optional.
 metadata:
-  version: "1.3.0"
+  version: "1.4.0"
 ---
 
 # Autofixer
@@ -42,4 +42,7 @@ Each reference names the other files its steps need. Don't read references your 
 - Files committed under `_autofixer/` follow the identifier rule in `references/formats.md`.
 - After preflight, runs and fixes don't ask questions. Anything that needs a human goes into the report.
 - Write results to disk as you go, so every step can resume after a lost context or a usage limit.
-- Lane surveys and investigations are self-contained briefs. If you can delegate tasks to sub-agents, run up to `parallel_briefs` of them at once (`references/formats.md`, Per-user settings; 2 if unset); otherwise run them one after another.
+- A run works through self-contained briefs: the census, a survey per lane, an investigation per candidate, and the filing. If you can delegate tasks to sub-agents, hand each brief to one, with up to `parallel_briefs` surveys or investigations in flight at once (`references/formats.md`, Per-user settings; 2 if unset); otherwise run them yourself, one after another.
+- If you can also pick the model a sub-agent runs on, match it to the brief, unless `models` names others (`references/formats.md`, Per-user settings):
+  - **Reasoning** briefs weigh evidence against code: surveys, investigations and fix mode's review. They run on your most capable model, at medium reasoning effort if your agent sets one.
+  - **Routine** briefs follow fixed steps on what a reasoning brief already settled: the census and the filing. They run on a cheaper model one tier below the most capable, not the smallest, since filing must still copy a verdict faithfully.
