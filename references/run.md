@@ -53,14 +53,14 @@ One reasoning brief per candidate, in rank order: "Read `references/investigate.
 
 Before a Confirmed verdict becomes a ticket, re-verify it against the code yourself: the line exists, and the mechanism explains every logged field. Then check its value (`references/investigate.md`, Value): count anything the verdict estimated instead of counting, and apply the rule. Wherever this changes the verdict, correct its ticket draft in the run folder, since filing copies the draft as written. A known issue moves from the shortlist to its lane's Known issues section (`references/formats.md`, Lane files) instead of Phase 5, with a `Revisit if:` of your own if the verdict lacks one. Its verdict stays in the run folder, so it can be filed after the run without a second investigation. Record each verdict in the run log, Rejected ones also in the lane file, and any notes a verdict proposes in the lane's Notes or the area doc's Gotchas. A Blocked by data verdict becomes a Diagnosability candidate. A "Confirmed, fold into `<KEY>`" verdict becomes a comment in Phase 5, not a ticket.
 
-When a verdict splits its candidate in two, or reveals a new one along the way, add the new candidate to the checklist and to `candidates.md` in the run folder. If the verdict already meets the bar for it, re-verify it, check its value and ticket it like the others, writing its draft to `verdicts/` yourself if the verdict holds none; otherwise give it its own investigation.
+When a verdict splits its candidate in two, or reveals a new one along the way, add the new candidate to the checklist and to `candidates.md` in the run folder. If the verdict already meets the bar for it, re-verify it, check its value and ticket it like the others, writing its draft, with its `Service:` line, to `verdicts/` yourself if the verdict holds none; otherwise give it its own investigation.
 
 
 ## Phase 5: Ticket
 
 If Autonomy in `Instructions.md` is "report only", or the run is "triage only", skip this phase, put the confirmed candidates on the shortlist and list the proposed comments in the report.
 
-Otherwise, check each comment the briefs proposed on existing tickets first, claim by claim, and drop any claim you can't back (`references/ticket.md`, Comments on existing tickets). Then one routine brief does the filing: "Read `references/ticket.md`, then file the ticket drafts in `<run folder>/verdicts/` for <the confirmed candidates, best-ranked first>, then post these comments: <each checked comment, with its ticket>." It is the only brief running, so it moves each filed candidate in the lane files and the shortlist itself (`references/ticket.md`, After filing), and returns each candidate's key and each comment's ticket. Save the return in full to the run folder as `filing.md`, put the keys in the run log's Candidates table, record the tickets and comments in its Tickets section, and tick the Ticket boxes. If the brief stops before returning, start it again with the same brief: it skips the drafts already filed.
+Otherwise, check each comment the briefs proposed on existing tickets first, claim by claim, and drop any claim you can't back (`references/ticket.md`, Comments on existing tickets). Then one routine brief does the filing: "Read `references/ticket.md`, then file the ticket drafts in `<run folder>/verdicts/` for <the confirmed candidates, best-ranked first>, then post these comments: <each checked comment, with its ticket>." It is the only brief running, so it moves each filed candidate in the lane files and the shortlist itself (`references/ticket.md`, After filing), and returns each candidate's key and assignee and each comment's ticket. Save the return in full to the run folder as `filing.md`, put the keys in the run log's Candidates table, record the tickets and comments in its Tickets section, and tick the Ticket boxes. If the brief stops before returning, start it again with the same brief: it skips the drafts already filed.
 
 
 ## Report
@@ -70,7 +70,7 @@ Before writing it, check every committed file the run changed against the identi
 Then report, in the run log and to the user:
 
 - Watchlist hits, whatever their state. They need a human's eyes even when AF can't fix them.
-- Every ticket filed, with its kind and one line.
+- Every ticket filed, with its kind, its assignee and one line. With Owners, a ticket that fell back to the assignee in Integrations says why, so the Owners lines can be completed.
 - Known issues, flagged: each candidate held back because its fix would cost far more than it saves, with its numbers, its cost and its `Revisit if:`. The run doesn't stop to ask about them; after it, the user can say "file the known issue <signature>" (`references/ticket.md`, Filing a known issue).
 - The shortlist.
 - The shared files changed, new Noise entries first, with a suggested commit message. Don't commit them unless `Instructions.md` allows it.

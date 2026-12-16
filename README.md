@@ -37,7 +37,7 @@ Start runs and fixes on a capable reasoning model, since ranking candidates, re-
 
 `_autofixer/` holds what AF knows about your repository:
 
-- **Committed**, and shared with your team: the repository's AF instructions (conventions, autonomy, policies), the Sematext Apps it reads, architecture docs written for agents, and the lanes with every issue already classified or ticketed.
+- **Committed**, and shared with your team: the repository's AF instructions (conventions, autonomy, policies), the Sematext Apps it reads, architecture docs written for agents, and the lanes with every issue already classified or ticketed. Optionally, it also records who owns each service, so each ticket goes to its owner instead of whoever ran AF.
 - **Personal**, in the gitignored `_autofixer/local/`: your own settings (`user.md`: your tracker account, branch prefix and the like), your shortlist of open candidates, and your run logs.
 
 `_autofixer/Instructions.md` overrides the skill wherever the two conflict, so you can adapt AF to your team without editing the skill.

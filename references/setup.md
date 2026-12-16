@@ -45,7 +45,7 @@ Cheap, and done before any question. Save what it finds in `_autofixer/local/set
 Ask only what discovery can't answer, one question at a time, each with a proposed answer:
 
 1. **Scope**: which repositories and which Sematext Apps belong to this product. Propose the Apps whose services match the code.
-2. **Tracker**: project, issue type, parent (an epic, or none), assignee, labels, estimates, the transition once a PR is open, and the transitions that close a ticket as Won't Fix and reopen it.
+2. **Tracker**: project, issue type, parent (an epic, or none), assignee, whether tickets should go to each service's owners instead (optional, proposed in step 5), labels, estimates, the transition once a PR is open, and the transitions that close a ticket as Won't Fix and reopen it.
 3. **Conventions**: ticket key pattern, title prefix, branch, commit and PR patterns. Propose them from `git log --format=%s -50` and `git branch -r --sort=-committerdate | head -30`.
 4. **Autonomy**: for runs, report only or file tickets; for fixes, branch only, commit, or open a PR. Propose the most the integrations allow.
 5. **Policies and watchlist**: "Is there anything AF must always report, or must never touch?"
@@ -68,16 +68,17 @@ Writing `repo-docs/` needs a full read of the code. Before starting it:
 - Build the services table (service, code, runs in prod, telemetry) and the edges table (`From | To | Via | Carries`, one row per edge). Edges come from the code (clients, topic configs, migrations), the deployment config (service URLs) and the runtime (Network Map connections, service hops in a few sampled traces). Note an edge seen only in code (possibly dead) or only at runtime (an undocumented call).
 - Match every service seen in telemetry to its code. Ask the user about telemetry with no code (another repository, or a third party). Flag code with no telemetry (not deployed, or not instrumented).
 - Group services into lanes, one per significant service or tightly coupled group. Use the 7-day error counts, so a noisy service never shares a lane with quiet ones; small, quiet services can share one.
+- If the user wants tickets to go to service owners, propose each service's owners, a lane at a time. Start from an ownership list the team already keeps (CODEOWNERS, a wiki page), if any. Otherwise take the people with the most commits on the service's code over the last 12 months, leaving out merges and the commits of AF fixes (their commit pattern): one sweeping refactor makes the last author meaningless, and AF's fixes cut across every lane. Confirm them with the user and look up each name's tracker account (`references/formats.md`, Owners).
 
 
 ## 6. Generate
 
 From the templates in `assets/templates/`, following the format rules below:
 
-- `_autofixer/Instructions.md`: the interview's answers.
+- `_autofixer/Instructions.md`: the interview's answers, with the Owners table only if the user wants owners.
 - `_autofixer/Sources.md`: every App with its role (Detect, Enrich or Not used), its severity, service, statement and cause fields, and its survey filter.
 - `_autofixer/repo-docs/Overview.md`, and one area doc per lane or group of lanes. Where a maintained doc already exists, point to it instead of copying it.
-- `_autofixer/lanes/<lane>.md`: the scope header, empty sections, and Notes seeded with what discovery learned.
+- `_autofixer/lanes/<lane>.md`: the scope header (its Owners line only with owners), empty sections, and Notes seeded with what discovery learned.
 - `_autofixer/.gitignore`, copied from `assets/templates/gitignore`, and `_autofixer/local/` with this developer's `user.md`, from `assets/templates/user.md`.
 
 
@@ -96,7 +97,7 @@ Then tell the user which files to commit (everything under `_autofixer/` except 
 
 On "refresh Autofixer", or when the layer's skill version is older than this skill's:
 
-- Rerun discovery and compare it with the layer: new services without a lane, lane filters that match nothing, docs pointing at code that moved, edges that no longer exist.
+- Rerun discovery and compare it with the layer: new services without a lane, lane filters that match nothing, docs pointing at code that moved, edges that no longer exist, and, with Owners, services without an entry and names whose tracker account no longer resolves.
 - Migrate an older layer to the current formats (`references/formats.md`), and ask for any Integrations value the template has and the layer lacks.
 - Propose each change and apply it once the user agrees. Never delete a classification (Noise, Rejected, Known issues, Ticketed).
 - In every doc the refresh checked, set `Document updated for skill version` to this skill's version and `Last modified at` to today, even when nothing else in it changed.

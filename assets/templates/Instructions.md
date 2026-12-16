@@ -14,6 +14,10 @@ Last modified at: <Mon D YYYY>
 - Code host: <tool>, PR title `<pattern>`, labels <list>, assignee `{user.code_host_account}`, reviewers <none>
 - Branch pattern: `<pattern>`, with per-developer parts as `{user.<key>}` (e.g. `{user.branch_prefix}_<KEY>-<number>_<description>`). Commit pattern: `<pattern>`
 
+## Owners
+| Name | Tracker account |
+|---|---|
+
 ## Autonomy
 - Run: tickets | report
 - Fix: pr | commit | branch

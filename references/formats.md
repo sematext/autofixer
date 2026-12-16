@@ -58,6 +58,7 @@ Scope header, at the top of the file:
 - `Docs`: the `repo-docs/` files to read
 - `Logs`: the App (name and id) and the filter that selects this lane's lines, written ``filter: `<query>` ``, or `the whole App` for a lane that reads all of it; one filter serves all the lane's Apps, and the census script reads it from there
 - `Traces`: service names in the Traces App, or "not instrumented"
+- `Owners`: optional, who gets the tickets for each of the lane's services (Owners, below)
 
 Then five sections, in this order:
 
@@ -82,6 +83,16 @@ When an entry's reason holds only for one burst (a rollout-order race, one clien
 A Noise entry's `7d:` field is its **baseline**: how many lines its Match selected in each Logs App (the App's error filter AND the lane's filter AND the Match; no error filter for an `(INFO)` or `(WARN)` Match) over the 7-day window of the survey that last classified it, in plain digits. Every census compares its counts with the baseline to catch entries that grew (`references/run.md`, Phase 1), and fills in a missing one, but only a survey that weighs the entry again resets it. A time-boxed Noise entry has none, since its count can only fall.
 
 A lane's **residual** is the App's error filter from `Sources.md`, AND the lane's filter, AND NOT each Match in the lane file and in the shortlist entries whose `Lane:` is this lane. It is everything no run has classified yet, so after a lane's first run it is usually empty or small.
+
+
+## Owners
+
+Optional, and only with a tracker. Without them every ticket goes to the assignee in Integrations; with them, each ticket goes to an owner of the service its fix changes (`references/ticket.md`, Assignee).
+
+- `Instructions.md` holds an `## Owners` table, `| Name | Tracker account |`, one row per person who owns a service.
+- Each lane file's `Owners` line names the owners of its services by those names, in entries separated by `;`: ``- Owners: `<service>`, `<service>`: <name>; `<service>`: <name>, <name>``. A lane with many entries puts each on a sub-bullet under `- Owners:`.
+- An entry names services as telemetry does (for a lane of scheduled jobs, the job names) and may use a glob (`` `report-*` ``). It may also narrow to code paths: `` `<service>` in `<path>/`, `<path>/`: <name> `` takes the tickets whose fix changes a file under one of those paths, and the service's plain entry takes the rest.
+- Several names on one entry share its tickets in turn. A service with no entry, or with `none` as its owner, gets the assignee in Integrations.
 
 
 ## Shortlist
@@ -118,7 +129,7 @@ Each run also has a run folder, `local/runs/<YYYY-MM-DD-HHMM>/`, for what its br
 - `census.md`: the census brief's report, as returned.
 - `candidates.md`: every survey's candidate entries as returned (counts, samples, `file:line`, duplicate check), one heading per candidate.
 - `verdicts/<candidate>.md`: each investigation's verdict as returned, with its ticket draft. Filing adds `Filed: <KEY>` as its first line.
-- `filing.md`: the filing brief's return, with each candidate's key and each comment's ticket.
+- `filing.md`: the filing brief's return, with each candidate's key and assignee and each comment's ticket.
 
 Ranking, ticketing and a resumed run read from here, so a lost context or a usage limit never costs a finished brief. Leave secrets out, as everywhere; customer identifiers may stay, since the folder is personal, but tickets copy from it only what `Instructions.md` allows.
 
@@ -126,7 +137,7 @@ Then these sections:
 
 - **Candidates**: `| Candidate | Lane | Kind | Outcome | Review |`, one row per candidate the run looked at (ticketed, known issue, fixed, dropped, duplicate), with one sentence of review each.
 - **Watchlist**: every hit on a watchlist entry from `Instructions.md`, whatever its state.
-- **Tickets**: every ticket filed, with its kind and a one-line summary, and every PR opened.
+- **Tickets**: every ticket filed, with its kind, its assignee and a one-line summary, and every PR opened. With Owners, a ticket that fell back to the assignee in Integrations says why (`references/ticket.md`, Assignee).
 - **Known issues**: every candidate the run held back, with its numbers, its cost, its `Revisit if:` and the path of its verdict in the run folder, so it can be filed after the run.
 - **Shortlist**: every candidate still open, ranked, with its lane and kind.
 - **Needs engineer review**: what AF can't or shouldn't do itself, each item with enough detail to act on without the rest of the log: issues whose fix lies outside the repositories in `Instructions.md` (infrastructure, deployment config, another team's code), findings that need a decision AF shouldn't make (a security review, a priority), leads below the candidate bar, and actions in other people's work (a comment on their PR, replaying dead-lettered messages).
@@ -151,7 +162,7 @@ These files are committed, so the identifier rule applies to them in full.
 
 ## Identifier rule
 
-Committed files carry no identifiers of the product's users or customers (emails, names, account, user or App ids, domains, tokens) and no credentials. They describe instead: "one customer App", "a status-page custom domain". The repo's own Sematext App ids are fine. Evidence with identifiers goes in the tracker ticket, and only if `Instructions.md` allows it there. Nothing ever holds a secret. Before its report, a run checks the shared files it changed against this rule.
+Committed files carry no identifiers of the product's users or customers (emails, names, account, user or App ids, domains, tokens) and no credentials. They describe instead: "one customer App", "a status-page custom domain". The repo's own Sematext App ids and the team's tracker accounts (Owners) are fine. Evidence with identifiers goes in the tracker ticket, and only if `Instructions.md` allows it there. Nothing ever holds a secret. Before its report, a run checks the shared files it changed against this rule.
 
 
 ## Fallbacks

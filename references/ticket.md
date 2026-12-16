@@ -4,7 +4,7 @@ File one ticket per confirmed candidate, best-ranked first, with no cap per run 
 
 Each ticket is filed from its draft: the verdict its investigation returned (`references/investigate.md`, Verdicts), saved in the run folder and re-checked before filing (`references/run.md`, Phase 4). File the draft as written, adding only the fields below: rewording it costs tokens and can lose what the investigation pinned down. Once a ticket is filed, add `Filed: <KEY>` as the first line of its verdict file, so filing that has to start over skips it.
 
-The tracker, project, issue type, title prefix (default `[AF]`), parent, sprint, assignee and estimate rules come from Integrations in `_autofixer/Instructions.md`. Without a tracker, write a Markdown ticket (below).
+The tracker, project, issue type, title prefix (default `[AF]`), parent, sprint, assignee and estimate rules come from Integrations in `_autofixer/Instructions.md`, unless its Owners pick the assignee (Assignee, below). Without a tracker, write a Markdown ticket (below).
 
 
 ## Description
@@ -35,11 +35,22 @@ A **Diagnosability** ticket names the exact log line or span it adds. Its draft 
 The Policies in `Instructions.md` say whether tracker tickets may carry customer identifiers such as emails or account ids, which help confirm an issue in a customer's account. If they say nothing, tracker tickets may and Markdown tickets may not, since those are committed (`references/formats.md`, Identifier rule). No ticket ever contains a secret: API keys, App tokens, passwords, webhook URLs.
 
 
+## Assignee
+
+Without an `## Owners` section in `Instructions.md`, every ticket goes to the assignee in Integrations. With one, each ticket goes to an owner of the service on its verdict's `Service:` line (`references/formats.md`, Owners):
+
+1. Find that service's entries in the `Owners` lines of all lane files, since the fix may change another lane's service. An entry with paths wins over the plain one when the Implementation notes change a file under one of its paths.
+2. One name: that person. Several: the one at position N modulo their count, counting from 0 in the order listed, where N is the number of entries in the Ticketed section of the lane file holding the entry. Each ticket filed adds an entry there, so the next ticket goes to the next owner, across runs too.
+3. No entry, `none`, or a name missing from the Owners table: the assignee in Integrations, noting why with the ticket's key.
+
+Assign the ticket to that name's tracker account.
+
+
 ## After filing
 
 Move the candidate from the shortlist to its lane's Ticketed section, with the new key (`references/formats.md`, Lane files), and put the key in its row of the run log's Candidates table, or return it when a filing brief files it (`references/run.md`, Phase 5). An entry its survey returned as related (`references/survey.md`, Duplicate check) moves to its own lane's Ticketed section with the same key and the candidate's kind, keeping its Match, and ends `| See: <candidate's lane>` when that is another lane.
 
-Once every ticket is filed, read them back from the tracker in one query and check both directions: every field `Instructions.md` sets (parent, sprint, assignee, estimate, labels) came through, every confirmed candidate maps to exactly one ticket, comment or Known issues entry, and every ticket maps to one candidate. A search right after filing can miss tickets the tracker hasn't indexed yet, so fetch any key it didn't return directly before treating it as missing. Fix what doesn't match before the report.
+Once every ticket is filed, read them back from the tracker in one query and check both directions: every field `Instructions.md` sets (parent, sprint, estimate, labels) and each ticket's assignee came through, every confirmed candidate maps to exactly one ticket, comment or Known issues entry, and every ticket maps to one candidate. A search right after filing can miss tickets the tracker hasn't indexed yet, so fetch any key it didn't return directly before treating it as missing. Fix what doesn't match before the report.
 
 
 ## Comments on existing tickets
